@@ -1,0 +1,108 @@
+@import "tailwindcss" source(none);
+@source "../../public";
+
+@font-face {
+  font-family: "Public Sans";
+  src: url("/fonts/public-sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Colors are variables so that dark mode changes them in one place. */
+:root {
+  color-scheme: light dark;
+  --desk: #eef1ee;
+  --sheet: #ffffff;
+  --ink: #18231f;
+  --muted: #54625c;
+  --line: #cdd6d1;
+  --field: #7b8a83;
+  --accent: #0f6650;
+  --on-accent: #ffffff;
+  --accent-soft: #dcece6;
+  --wait: #8a5200;
+  --wait-fill: #d48a1c;
+  --wait-soft: #fbeed5;
+  --bad: #a52a20;
+  --bad-soft: #fae3e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --desk: #101613;
+    --sheet: #18211d;
+    --ink: #e5ebe8;
+    --muted: #a0ada6;
+    --line: #33403a;
+    --field: #76857e;
+    --accent: #58b898;
+    --on-accent: #08150f;
+    --accent-soft: #1c3a30;
+    --wait: #efb65c;
+    --wait-fill: #c98a2b;
+    --wait-soft: #3a2c12;
+    --bad: #f0978e;
+    --bad-soft: #42201c;
+  }
+}
+
+@theme inline {
+  --font-sans: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --color-desk: var(--desk);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-wait: var(--wait);
+  --color-wait-fill: var(--wait-fill);
+  --color-wait-soft: var(--wait-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+}
+
+@layer base {
+  body { @apply bg-desk text-ink font-sans leading-normal min-h-dvh; }
+  h1 { @apply text-2xl font-bold tracking-tight text-balance; }
+  h2 { @apply text-lg font-semibold; }
+  a { @apply text-accent underline underline-offset-2; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  th { @apply text-left font-semibold text-sm text-muted; }
+  dialog { @apply m-auto w-[min(32rem,calc(100%-2rem))] max-h-[90dvh] overflow-y-auto rounded-md bg-sheet text-ink border border-line p-5; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+}
+
+@layer components {
+  .sheet { @apply bg-sheet border border-line rounded-md p-4 sm:p-6; }
+  .btn { @apply inline-flex items-center justify-center min-h-11 px-4 rounded border border-field font-semibold text-ink no-underline cursor-pointer bg-transparent hover:bg-accent-soft disabled:opacity-60 disabled:cursor-wait; }
+  .btn-main { @apply bg-accent text-on-accent border-accent hover:bg-accent hover:brightness-110; }
+  .btn-bad { @apply text-bad border-bad hover:bg-bad-soft; }
+  .btn-text { @apply min-h-11 sm:min-h-8 px-1 font-semibold text-accent underline underline-offset-2 cursor-pointer; }
+  .label { @apply block font-semibold text-sm mb-1; }
+  .input { @apply block w-full min-h-11 px-3 py-2 rounded border border-field bg-sheet text-ink text-base; }
+  .notice { @apply rounded border px-3 py-2 border-line; }
+  .notice-bad { @apply bg-bad-soft text-bad border-bad; }
+  .notice-good { @apply bg-accent-soft text-ink border-accent; }
+  .notice-wait { @apply bg-wait-soft text-wait border-wait; }
+
+  .status { @apply inline-block whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold; }
+  .status-pending_head, .status-pending_hr { @apply bg-wait-soft text-wait; }
+  .status-approved { @apply bg-accent-soft text-accent; }
+  .status-rejected { @apply bg-bad-soft text-bad; }
+  .status-cancelled { @apply border border-line text-muted; }
+
+  /* The signature boxes at the bottom of the paper leave form. */
+  .trail { @apply grid grid-cols-3 gap-3 mt-4; }
+  .trail-name { @apply flex items-end min-h-11 pb-1 border-b-2 border-field font-semibold text-sm break-words; }
+  .trail-open .trail-name { @apply border-dashed text-muted font-normal; }
+  .trail-now .trail-name { @apply border-solid border-wait-fill text-wait; }
+  .trail-rejected .trail-name { @apply border-bad text-bad; }
+  .trail-role { @apply text-xs text-muted pt-1; }
+
+  .table { @apply w-full border-collapse text-sm; }
+  .table th, .table td { @apply px-3 py-2 border-b border-line align-middle; }
+  .table .num { @apply text-right tabular-nums; }
+}

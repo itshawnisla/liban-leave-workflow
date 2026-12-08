@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · Liban</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/login.js"></script>
+</head>
+<body>
+  <main class="mx-auto max-w-5xl px-4 py-10 grid gap-10 md:grid-cols-2 md:items-start">
+    <section>
+      <p class="font-bold text-accent text-xl mb-6">Liban</p>
+      <h1 class="text-3xl sm:text-4xl">File your leave. See who still has to sign.</h1>
+      <p class="mt-4 text-muted max-w-prose">Liban replaces the paper leave form. It counts the working days, checks your balance, and sends the request to your department head and then to HR.</p>
+      <p class="mt-6 flex flex-wrap gap-x-5 gap-y-2"><a href="/architecture">System architecture</a><a href="/compare">Before and after</a></p>
+    </section>
+    <section class="sheet">
+      <form id="login" novalidate>
+        <h2 class="mb-4">Log in</h2>
+        <p class="notice mb-4" data-error role="alert" hidden></p>
+        <label class="label" for="email">Email</label>
+        <input class="input mb-4" id="email" name="email" type="email" autocomplete="username" required>
+        <label class="label" for="password">Password</label>
+        <input class="input mb-5" id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="btn btn-main w-full">Log in</button>
+        <p class="mt-4">New here? <button type="button" class="btn-text" data-switch>Create an account</button></p>
+      </form>
+      <form id="register" novalidate hidden>
+        <h2 class="mb-4">Create an employee account</h2>
+        <p class="notice mb-4" data-error role="alert" hidden></p>
+        <label class="label" for="r-name">Full name</label>
+        <input class="input mb-4" id="r-name" name="full_name" autocomplete="name" required>
+        <label class="label" for="r-department">Department</label>
+        <select class="input mb-4" id="r-department" name="department_id" required></select>
+        <label class="label" for="r-email">Email</label>
+        <input class="input mb-4" id="r-email" name="email" type="email" autocomplete="username" required>
+        <label class="label" for="r-password">Password</label>
+        <input class="input" id="r-password" name="password" type="password" autocomplete="new-password" aria-describedby="r-hint" required>
+        <p id="r-hint" class="text-sm text-muted mt-1 mb-5">At least 8 characters.</p>
+        <button class="btn btn-main w-full">Create account</button>
+        <p class="mt-4">Have an account? <button type="button" class="btn-text" data-switch>Log in</button></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

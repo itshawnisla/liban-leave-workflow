@@ -1,0 +1,14 @@
+Test                                            AI slop   Engineered
+accepts a normal request                        pass      pass
+counts both the first and the last day          FAIL      pass
+does not charge weekends and holidays           FAIL      pass
+refuses an end date before the start date       FAIL      pass
+refuses an empty reason                         FAIL      pass
+refuses more days than the balance              FAIL      pass
+refuses two requests for the same dates         FAIL      pass
+refuses a request without a login               FAIL      pass
+an employee cannot approve their own request    FAIL      pass
+needs the department head and then HR           FAIL      pass
+answers 404 for a request that does not exist   FAIL      pass
+does not show passwords                         FAIL      pass
+Passed                                          1/12      12/12

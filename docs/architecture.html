@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System architecture · Liban</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: light dark; --desk:#eef1ee; --sheet:#fff; --ink:#18231f; --muted:#54625c; --line:#cdd6d1;
+    --live:#0f6650; --live-soft:#dcece6; --off:#54625c; --off-soft:#e4e8e6; --sim:#8a5200; --sim-soft:#fbeed5; --plan:#2a5591; --plan-soft:#e0e9f6; }
+  @media (prefers-color-scheme: dark) { :root { --desk:#101613; --sheet:#18211d; --ink:#e5ebe8; --muted:#a0ada6; --line:#33403a;
+    --live:#58b898; --live-soft:#1c3a30; --off:#a0ada6; --off-soft:#2a332f; --sim:#efb65c; --sim-soft:#3a2c12; --plan:#92b9ee; --plan-soft:#1d2d45; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--desk); color: var(--ink); font: 1rem/1.5 "Public Sans", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 68rem; margin: auto; padding: 1.5rem 1rem 4rem; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 1rem 0 .5rem; } h2 { font-size: 1.25rem; margin: 3rem 0 .75rem; } h3 { font-size: 1rem; margin: 0; }
+  p { margin: .5rem 0; max-width: 70ch; } a { color: var(--live); } .muted { color: var(--muted); }
+  code { font-size: .9em; overflow-wrap: anywhere; }
+  .tag { display: inline-block; padding: 0 .5rem; border-radius: 4px; font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+  .live { background: var(--live-soft); color: var(--live); } .off { background: var(--off-soft); color: var(--off); }
+  .sim { background: var(--sim-soft); color: var(--sim); } .plan { background: var(--plan-soft); color: var(--plan); }
+  .legend { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding: 0; list-style: none; }
+  .layer { display: grid; grid-template-columns: 10rem 1fr; gap: 1rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 1rem; }
+  .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem 1.25rem; }
+  .part p { font-size: .9375rem; color: var(--muted); margin: .125rem 0 0; } .part h3 { display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
+  .link { text-align: center; padding: .375rem; font-size: .875rem; color: var(--muted); } .link::before { content: "↓ "; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 1rem; counter-increment: s; }
+  .steps li::before { content: counter(s) ". "; font-weight: 700; } .steps p { font-size: .9375rem; color: var(--muted); }
+  .flows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
+  .flows section { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 1rem; } .flows ol { margin: .5rem 0 0; padding-left: 1.25rem; } .flows li { margin: .375rem 0; }
+  @media (max-width: 40rem) { .layer { grid-template-columns: 1fr; gap: .5rem; } }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="/">Back to Liban</a></p>
+  <h1>Liban: system architecture</h1>
+  <p>Liban replaces the paper leave form. Employees file leave online, the server counts the working days and checks the balance, the department head and then HR approve, and everyone sees who is away on a calendar. It is one Node.js and Express server with a SQLite database and plain HTML pages.</p>
+  <ul class="legend" aria-label="Status legend">
+    <li><span class="tag live">Live</span> built and running</li>
+    <li><span class="tag off">Inactive</span> set up, not switched on</li>
+    <li><span class="tag sim">Simulated</span> sample data</li>
+    <li><span class="tag plan">Planned</span> not built yet</li>
+  </ul>
+
+  <h2>Layers</h2>
+  <div class="layer"><h3>Users</h3><div class="parts">
+    <div class="part"><h3>Employee <span class="tag live">Live</span></h3><p>Files, edits, deletes and cancels own leave. Sees own balance and the office calendar.</p></div>
+    <div class="part"><h3>Department head <span class="tag live">Live</span></h3><p>First signature for the department. Sees its report. Own leave goes to HR.</p></div>
+    <div class="part"><h3>HR staff <span class="tag live">Live</span></h3><p>Final signature. Manages people, leave credits and all reports.</p></div>
+    <div class="part"><h3>Sample accounts <span class="tag sim">Simulated</span></h3><p>40 employees, 20 heads and 20 HR staff with made-up names.</p></div>
+  </div></div>
+  <div class="link">Browser, HTTPS</div>
+  <div class="layer"><h3>Hosting and delivery</h3><div class="parts">
+    <div class="part"><h3>Render web service <span class="tag off">Inactive</span></h3><p>Free plan, set up in <code>render.yaml</code>. The group still has to connect the repository.</p></div>
+    <div class="part"><h3>GitHub <span class="tag live">Live</span></h3><p>The group repository. A push to the main branch starts a deploy.</p></div>
+  </div></div>
+  <div class="link">Static files and JSON</div>
+  <div class="layer"><h3>Frontend</h3><div class="parts">
+    <div class="part"><h3>Pages <span class="tag live">Live</span></h3><p>Log in, My leave, Approvals, Calendar, Reports, People, Before and after, and this page.</p></div>
+    <div class="part"><h3>Browser JavaScript <span class="tag live">Live</span></h3><p>ES modules in <code>public/js</code>. <code>common.js</code> has the API call, the header and the request card.</p></div>
+    <div class="part"><h3>Tailwind CSS 4 <span class="tag live">Live</span></h3><p>Built from <code>src/styles/app.css</code> into one file. Light and dark colors.</p></div>
+  </div></div>
+  <div class="link">fetch to /api, JSON, HttpOnly session cookie</div>
+  <div class="layer"><h3>Backend</h3><div class="parts">
+    <div class="part"><h3>Express 5 app <span class="tag live">Live</span></h3><p><code>server.js</code> starts it, <code>src/app.js</code> connects the parts.</p></div>
+    <div class="part"><h3>Middleware <span class="tag live">Live</span></h3><p>Helmet headers, JSON reader, <code>loadUser</code>, <code>requireRole</code>, login limit, error handler.</p></div>
+    <div class="part"><h3>Routes <span class="tag live">Live</span></h3><p><code>auth</code>, <code>leaves</code>, <code>users</code> and <code>records</code> read and check the input.</p></div>
+    <div class="part"><h3>Services <span class="tag live">Live</span></h3><p><code>leaves</code>, <code>balances</code>, <code>users</code>, <code>reports</code> and <code>holidays</code> do the work.</p></div>
+    <div class="part"><h3>Rules <span class="tag live">Live</span></h3><p><code>dates.js</code> and <code>leaveRules.js</code>: working days, notice, balance, who signs next.</p></div>
+  </div></div>
+  <div class="link">SQL with ? and @name placeholders, better-sqlite3</div>
+  <div class="layer"><h3>Data</h3><div class="parts">
+    <div class="part"><h3>People <span class="tag live">Live</span></h3><p><code>users</code>, <code>departments</code>, <code>sessions</code></p></div>
+    <div class="part"><h3>Leave <span class="tag live">Live</span></h3><p><code>leave_types</code>, <code>leave_credits</code>, <code>leave_requests</code>, <code>approvals</code></p></div>
+    <div class="part"><h3>Holiday cache <span class="tag live">Live</span></h3><p><code>holidays</code>, <code>holiday_fetches</code></p></div>
+  </div></div>
+  <div class="link">HTTPS, JSON, 5 second timeout</div>
+  <div class="layer"><h3>External APIs</h3><div class="parts">
+    <div class="part"><h3>Nager.Date v4 <span class="tag live">Live</span></h3><p>Philippine public holidays. No key. Kept for 30 days; a built-in list is used if it is down.</p></div>
+    <div class="part"><h3>Payment provider</h3><p>None. The system does not collect money.</p></div>
+  </div></div>
+
+  <h2>Build and deployment pipeline</h2>
+  <ol class="steps">
+    <li><strong>Local development</strong> <span class="tag live">Live</span><p><code>npm run build</code> makes the CSS, <code>npm test</code> runs the tests.</p></li>
+    <li><strong>GitHub</strong> <span class="tag live">Live</span><p>Feature branches and pull requests into main.</p></li>
+    <li><strong>Render build</strong> <span class="tag off">Inactive</span><p><code>npm ci</code>, then <code>npm start</code>. Checks <code>/api/health</code>.</p></li>
+    <li><strong>Live URL</strong> <span class="tag plan">Planned</span><p>An empty database fills itself with the sample data.</p></li>
+  </ol>
+
+  <h2>How a request moves</h2>
+  <ol class="steps">
+    <li><strong>File</strong><p>Dates, type and reason are checked. The days are reserved.</p></li>
+    <li><strong>Department head</strong><p>Status <code>pending_head</code>. Skipped for a head's own leave or an office without a head.</p></li>
+    <li><strong>HR</strong><p>Status <code>pending_hr</code>. Nobody can sign their own request.</p></li>
+    <li><strong>Result</strong><p><code>approved</code>: the days are used and the calendar shows it. <code>rejected</code> or <code>cancelled</code>: the days go back.</p></li>
+  </ol>
+
+  <h2>Key runtime flows</h2>
+  <div class="flows">
+    <section><h3>Filing a leave</h3><ol>
+      <li>The page sends <code>POST /api/leaves</code> with the session cookie.</li>
+      <li><code>loadUser</code> finds the session; <code>requireLogin</code> stops strangers with 401.</li>
+      <li>The route checks that the dates are real and the reason is filled in.</li>
+      <li><code>checkDates</code> applies the notice and late filing rules of the leave type.</li>
+      <li>The holiday service gives the holidays of that year, from its cache if it can.</li>
+      <li><code>countWorkingDays</code> skips weekends and holidays.</li>
+      <li>One database transaction checks overlap and balance, then saves the request.</li>
+      <li>The server answers 201 and the page shows who signs next.</li>
+    </ol></section>
+    <section><h3>Approving a leave</h3><ol>
+      <li>The approver opens Approvals: <code>GET /api/leaves?scope=to_decide</code>.</li>
+      <li>Approve sends <code>POST /api/leaves/:id/decisions</code>.</li>
+      <li><code>requireRole</code> lets only heads and HR through.</li>
+      <li><code>stepFor</code> checks whose turn it is, the department, and that it is not their own request.</li>
+      <li>The balance is checked again, because HR may have changed the credits.</li>
+      <li>The signature is saved in <code>approvals</code> and the status moves to the next step.</li>
+    </ol></section>
+    <section><h3>When the holiday API is down</h3><ol>
+      <li>The request stops after 5 seconds or on any error.</li>
+      <li>If the year was saved before, the saved list is used, even if it is old.</li>
+      <li>If not, a built-in list of fixed holidays is used and the page says that movable holidays may be missing.</li>
+      <li>The API is tried again after one minute. Filing never stops.</li>
+    </ol></section>
+  </div>
+
+  <h2>Not built yet</h2>
+  <p>Email notices to approvers, half-day leave, file attachments such as medical certificates, carrying unused days to the next year, and a hosted database. On the free Render plan the SQLite file is erased when the service restarts, and the sample data is loaded again.</p>
+</main>
+</body>
+</html>

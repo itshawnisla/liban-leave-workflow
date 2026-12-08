@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Before and after · Liban</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <main class="mx-auto max-w-6xl px-4 py-6">
+    <p class="mb-6"><a href="/">Back to Liban</a></p>
+    <h1>AI slop and the engineered version</h1>
+    <p class="mt-2 mb-8 max-w-prose text-muted">The first version came from one short prompt and was accepted without review. The second is the system you are using. Both were tested with the same tests.</p>
+
+    <section class="mb-10">
+      <h2 class="mb-3">Main screen on a desktop (1280 x 800)</h2>
+      <div class="grid gap-6 md:grid-cols-2">
+        <figure class="min-w-0"><figcaption class="font-semibold mb-2">AI slop</figcaption><img class="w-full border border-line rounded" src="/img/slop-desktop.png" alt="Purple gradient page with emoji cards, made-up numbers and a form without labels" width="1280" height="800" loading="lazy"></figure>
+        <figure class="min-w-0"><figcaption class="font-semibold mb-2">Engineered</figcaption><img class="w-full border border-line rounded" src="/img/engineered-desktop.png" alt="My leave page with a leave form, the real balance per leave type and the list of requests" width="1280" height="800" loading="lazy"></figure>
+      </div>
+    </section>
+    <section class="mb-10">
+      <h2 class="mb-3">Main screen on a phone (375 x 812)</h2>
+      <div class="grid gap-6 grid-cols-2 max-w-2xl">
+        <figure class="min-w-0"><figcaption class="font-semibold mb-2">AI slop</figcaption><img class="w-full border border-line rounded" src="/img/slop-phone.png" alt="The same purple page on a phone; the cards run off the right edge" width="375" height="812" loading="lazy"></figure>
+        <figure class="min-w-0"><figcaption class="font-semibold mb-2">Engineered</figcaption><img class="w-full border border-line rounded" src="/img/engineered-phone.png" alt="The leave form fits the width of the phone" width="375" height="812" loading="lazy"></figure>
+      </div>
+    </section>
+    <section class="mb-10">
+      <h2 class="mb-3">One feature: filing and approving a leave</h2>
+      <div class="sheet overflow-x-auto"><table class="table">
+        <thead><tr><th scope="col">Test</th><th scope="col">AI slop</th><th scope="col">Engineered</th></tr></thead>
+        <tbody>
+          <tr><td>Accepts a normal request</td><td><span class="status status-approved">Pass</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>Counts both the first and the last day</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>Does not charge weekends and holidays</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>Refuses an end date before the start date</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>Refuses an empty reason</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>Refuses more days than the balance</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>Refuses two requests for the same dates</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>Refuses a request without a login</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>An employee cannot approve their own request</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>Needs the department head and then HR</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>Answers 404 for a request that does not exist</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+          <tr><td>Does not show passwords</td><td><span class="status status-rejected">Fail</span></td><td><span class="status status-approved">Pass</span></td></tr>
+        </tbody>
+      </table></div>
+      <p class="mt-3 text-sm text-muted">Run it yourself: <code>npm run test:slop</code></p>
+    </section>
+    <section>
+      <h2 class="mb-3">Comparison</h2>
+      <div class="sheet overflow-x-auto"><table class="table min-w-xl">
+        <thead><tr><th scope="col">Quality</th><th scope="col">AI slop</th><th scope="col">Engineered</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Code structure</th><td>One file; the rules are inside the routes</td><td>Routes, services and rules are separate files</td></tr>
+          <tr><th scope="row">Readability</th><td>Comments repeat the code; unused secret key</td><td>Small named functions; comments explain why</td></tr>
+          <tr><th scope="row">Validation</th><td>None. Any dates and any reason are saved</td><td>Every POST and PUT is checked on the server, with a message for each rule</td></tr>
+          <tr><th scope="row">Error handling</th><td>An unknown ID crashes the request with a 500</td><td>One error format with the right status: 400, 401, 403, 404, 409</td></tr>
+          <tr><th scope="row">Security</th><td>No login; passwords in plain text and sent to everyone</td><td>Hashed passwords, HttpOnly session cookie, role checks, login limit</td></tr>
+          <tr><th scope="row">Accessibility</th><td>Pale text, no labels, date fields are plain text boxes</td><td>Labels, visible focus, error messages read by screen readers</td></tr>
+          <tr><th scope="row">Responsiveness</th><td>Fixed 1100 px width; cut off on a phone</td><td>Works from 375 px up, light and dark</td></tr>
+          <tr><th scope="row">Performance</th><td>Returns every record at once; data is lost on restart</td><td>Pages of results, indexes, cached holidays</td></tr>
+          <tr><th scope="row">Tests</th><td>None</td><td>107 tests, plus 12 that run on both versions</td></tr>
+          <tr><th scope="row">Documentation</th><td>None</td><td>README, architecture page, API table</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+  </main>
+</body>
+</html>
