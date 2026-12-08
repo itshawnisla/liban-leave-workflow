@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calendar · Liban</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/calendar.js"></script>
+</head>
+<body>
+  <main id="main" class="mx-auto max-w-6xl px-4 py-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <h1 id="month-title" aria-live="polite">Calendar</h1>
+      <div class="flex gap-2"><button class="btn" id="previous">Previous</button><button class="btn" id="today">This month</button><button class="btn" id="next">Next</button></div>
+    </div>
+    <p id="scope-note" class="text-muted mb-4"></p>
+    <p id="notice" role="status" class="notice mb-4" hidden></p>
+    <div id="grid" class="grid grid-cols-7 border-t border-l border-line bg-sheet rounded-md overflow-hidden"></div>
+    <h2 class="mt-8 mb-3">Away this month</h2>
+    <div id="agenda"></div>
+  </main>
+</body>
+</html>

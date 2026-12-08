@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>People · Liban</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/users.js"></script>
+</head>
+<body>
+  <main id="main" class="mx-auto max-w-6xl px-4 py-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><h1>People</h1><button class="btn btn-main" id="add">Add a person</button></div>
+    <p id="notice" role="status" class="notice mb-4" hidden></p>
+    <div class="flex flex-wrap items-end gap-3 mb-4">
+      <div class="grow max-w-sm"><label class="label" for="search">Search name, email or department</label><input id="search" type="search" class="input"></div>
+      <div><label class="label" for="role-filter">Role</label><select id="role-filter" class="input"><option value="">Any</option><option value="employee">Employee</option><option value="head">Department head</option><option value="hr">HR staff</option></select></div>
+    </div>
+    <div class="sheet overflow-x-auto"><table class="table" id="users"></table></div>
+    <div id="pager"></div>
+  </main>
+  <dialog id="user-dialog" aria-labelledby="user-title">
+    <form novalidate>
+      <h2 id="user-title" class="mb-4"></h2>
+      <p class="notice mb-4" data-error role="alert" hidden></p>
+      <label class="label" for="u-name">Full name</label><input class="input mb-4" id="u-name" name="full_name" autocomplete="off">
+      <label class="label" for="u-email">Email</label><input class="input mb-4" id="u-email" name="email" type="email" autocomplete="off">
+      <div class="grid sm:grid-cols-2 gap-3 mb-4">
+        <div><label class="label" for="u-role">Role</label><select class="input" id="u-role" name="role"><option value="employee">Employee</option><option value="head">Department head</option><option value="hr">HR staff</option></select></div>
+        <div><label class="label" for="u-department">Department</label><select class="input" id="u-department" name="department_id"></select></div>
+      </div>
+      <label class="label" for="u-password" id="u-password-label">Password</label><input class="input mb-4" id="u-password" name="password" type="password" autocomplete="new-password">
+      <label class="flex items-center gap-2 mb-5 min-h-11" id="u-active-field"><input type="checkbox" name="active" class="size-5 accent-accent"> Can log in</label>
+      <div class="flex gap-2"><button class="btn btn-main">Save</button><button type="button" class="btn" data-close>Go back</button></div>
+    </form>
+  </dialog>
+  <dialog id="credits-dialog" aria-labelledby="credits-title">
+    <form novalidate>
+      <h2 id="credits-title" class="mb-4"></h2>
+      <p class="notice mb-4" data-error role="alert" hidden></p>
+      <label class="label" for="c-year">Year</label><select class="input mb-4" id="c-year"></select>
+      <div id="c-rows" class="grid gap-3 mb-5"></div>
+      <div class="flex gap-2"><button class="btn btn-main">Save credits</button><button type="button" class="btn" data-close>Go back</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

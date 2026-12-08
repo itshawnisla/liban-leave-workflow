@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: liban-leave-workflow
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_PATH
+        value: data/liban.db
+      - key: HOLIDAY_API_URL
+        value: https://date.nager.at/api/v4/Holidays

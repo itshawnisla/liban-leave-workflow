@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My leave · Liban</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/dashboard.js"></script>
+</head>
+<body>
+  <main id="main" class="mx-auto max-w-6xl px-4 py-6">
+    <h1 class="mb-4">My leave</h1>
+    <p id="notice" role="status" class="notice mb-4" hidden></p>
+    <div class="grid gap-6 lg:grid-cols-[22rem_1fr] lg:items-start">
+      <form id="leave-form" class="sheet" novalidate>
+        <h2 id="form-title" class="mb-4">File a leave</h2>
+        <p class="notice mb-4" data-error role="alert" hidden></p>
+        <label class="label" for="type">Leave type</label>
+        <select class="input" id="type" name="leave_type_id" aria-describedby="type-rule"></select>
+        <p id="type-rule" class="text-sm text-muted mt-1 mb-4"></p>
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="min-w-0"><label class="label" for="start">First day</label><input class="input" type="date" id="start" name="start_date" required></div>
+          <div class="min-w-0"><label class="label" for="end">Last day</label><input class="input" type="date" id="end" name="end_date" required></div>
+        </div>
+        <p id="preview" class="notice mb-4 text-sm" aria-live="polite" hidden></p>
+        <label class="label" for="reason">Reason</label>
+        <textarea class="input mb-5" id="reason" name="reason" rows="3" maxlength="500" required></textarea>
+        <div class="flex flex-wrap gap-2">
+          <button class="btn btn-main" id="submit">File leave</button>
+          <button type="button" class="btn" id="stop-edit" hidden>Stop editing</button>
+        </div>
+      </form>
+      <div class="grid gap-6 min-w-0">
+        <section class="sheet">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2>Balance</h2>
+            <label class="flex items-center gap-2 text-sm font-semibold">Year <select id="year" class="input w-auto"></select></label>
+          </div>
+          <div id="balances"></div>
+          <p class="mt-4 text-sm text-muted flex flex-wrap gap-x-4"><span><span class="inline-block size-3 rounded-sm bg-accent align-middle"></span> Used</span><span><span class="inline-block size-3 rounded-sm bg-wait-fill align-middle"></span> Waiting for approval</span></p>
+        </section>
+        <section>
+          <h2 class="mb-3">My requests</h2>
+          <div id="requests" class="grid gap-3"></div>
+          <div id="pager"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports · Liban</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/reports.js"></script>
+</head>
+<body>
+  <main id="main" class="mx-auto max-w-6xl px-4 py-6">
+    <h1 class="mb-4">Balance and usage report</h1>
+    <p id="notice" role="status" class="notice mb-4" hidden></p>
+    <div class="flex flex-wrap items-end gap-3 mb-6">
+      <div><label class="label" for="year">Year</label><select id="year" class="input"></select></div>
+      <div id="department-field" hidden><label class="label" for="department">Department</label><select id="department" class="input"><option value="">All departments</option></select></div>
+      <a class="btn" id="download" href="/api/reports/usage.csv">Download CSV</a>
+    </div>
+    <div class="grid gap-6 lg:grid-cols-2 mb-6">
+      <section class="sheet"><h2 class="mb-4">Days used by leave type</h2><div id="by-type"></div></section>
+      <section class="sheet"><h2>Days used by month</h2><p class="text-sm text-muted mb-4">Counted in the month the leave starts.</p><div id="by-month"></div></section>
+    </div>
+    <section class="sheet"><h2>Available days per person</h2><p class="text-sm text-muted mb-3">Shown as available / credits.</p>
+      <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Available days per person"><table class="table" id="people"></table></div></section>
+  </main>
+</body>
+</html>

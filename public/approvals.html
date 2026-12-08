@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Approvals · Liban</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/approvals.js"></script>
+</head>
+<body>
+  <main id="main" class="mx-auto max-w-4xl px-4 py-6">
+    <h1 class="mb-4">Approvals</h1>
+    <p id="notice" role="status" class="notice mb-4" hidden></p>
+    <div class="flex flex-wrap items-end gap-3 mb-4">
+      <div><label class="label" for="scope">Show</label>
+        <select id="scope" class="input"><option value="to_decide">Waiting for me</option><option value="all">All requests</option></select></div>
+      <div id="status-field" hidden><label class="label" for="status">Status</label>
+        <select id="status" class="input"><option value="">Any</option><option value="pending_head">Waiting for head</option><option value="pending_hr">Waiting for HR</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select></div>
+    </div>
+    <div id="requests" class="grid gap-3"></div>
+    <div id="pager"></div>
+  </main>
+  <dialog id="decide" aria-labelledby="decide-title">
+    <form novalidate>
+      <h2 id="decide-title" class="mb-1"></h2>
+      <p id="decide-text" class="text-muted mb-4"></p>
+      <p class="notice mb-4" data-error role="alert" hidden></p>
+      <label class="label" for="remarks" id="remarks-label">Remarks</label>
+      <textarea class="input mb-5" id="remarks" name="remarks" rows="3" maxlength="300"></textarea>
+      <div class="flex gap-2"><button class="btn" id="decide-submit"></button><button type="button" class="btn" data-close>Go back</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
