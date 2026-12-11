@@ -1,83 +1,145 @@
-import { $, api, attempt, dateRange, el, emptyState, monthName, notify, startPage, weekdayDate } from './common.js';
+import {
+  $, api, attempt, el, emptyState, monthName, notify, startPage,
+} from './common.js';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const MAX_NAMES = 3;
-let month; // 'YYYY-MM'
-let today;
+const grid = $('#grid');
+const title = $('#month-title');
+const scopeNote = $('#scope-note');
+const agenda = $('#agenda');
+const notice = $('#notice');
 
-function moveMonth(by) {
-  const [year, number] = month.split('-').map(Number);
-  month = new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7);
+let visibleMonth = new Date();
+visibleMonth = new Date(Date.UTC(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1));
+
+const pad = (value) => String(value).padStart(2, '0');
+const iso = (date) => `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+const parseISO = (value) => new Date(`${value}T00:00:00Z`);
+const addDays = (date, days) => {
+  const next = new Date(date);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+};
+const sameMonth = (date, month) => iso(date).startsWith(month);
+const monthKey = () => `${visibleMonth.getUTCFullYear()}-${pad(visibleMonth.getUTCMonth() + 1)}`;
+
+function dateLabel(value, options = { month: 'short', day: 'numeric' }) {
+  return parseISO(value).toLocaleDateString('en-PH', { timeZone: 'UTC', ...options });
 }
 
-function dayCell(date, { leaves, holidays }) {
-  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-  const isWeekend = weekday === 0 || weekday === 6;
-  const holiday = holidays.find((h) => h.date === date);
-  // Nobody is "on leave" on a day that is free anyway.
-  const away = isWeekend || holiday ? [] : leaves.filter((l) => l.start_date <= date && l.end_date >= date);
-  const isToday = date === today;
-
-  return el('div', {
-    class: `min-h-16 sm:min-h-28 p-1 sm:p-2 border-r border-b border-line min-w-0 text-sm ${isWeekend || holiday ? 'bg-desk' : ''}`,
-  },
-    el('span', {
-      class: `inline-grid place-items-center size-7 rounded-full tabular-nums ${isToday ? 'bg-accent text-on-accent font-bold' : ''}`,
-      'aria-current': isToday ? 'date' : null,
-    }, String(Number(date.slice(8)))),
-    holiday && el('p', { class: 'text-xs text-bad font-semibold max-sm:hidden' }, holiday.name),
-    holiday && el('p', { class: 'text-xs text-bad font-semibold sm:hidden', 'aria-label': holiday.name }, 'Hol.'),
-    away.length > 0 && el('p', { class: 'sm:hidden text-xs font-semibold text-accent' }, `${away.length} off`),
-    el('ul', { class: 'max-sm:hidden grid gap-0.5 mt-1' },
-      away.slice(0, MAX_NAMES).map((l) => el('li', { class: 'truncate rounded-sm bg-accent-soft px-1 text-xs', title: `${l.full_name}, ${l.department}` }, l.full_name)),
-      away.length > MAX_NAMES && el('li', { class: 'text-xs text-muted px-1' }, `and ${away.length - MAX_NAMES} more`)));
+function dayEvents(date, leaves, holidays) {
+  const key = iso(date);
+  const leaveEvents = leaves.filter((leave) => leave.start_date <= key && leave.end_date >= key);
+  const holidayEvents = holidays.filter((holiday) => holiday.date === key);
+  return { leaveEvents, holidayEvents };
 }
 
-function drawGrid(data) {
-  const [year, number] = month.split('-').map(Number);
-  const length = new Date(Date.UTC(year, number, 0)).getUTCDate();
-  const blanks = (new Date(Date.UTC(year, number - 1, 1)).getUTCDay() + 6) % 7; // weeks start on Monday
-  const blank = () => el('div', { class: 'border-r border-b border-line bg-desk' });
-  const cells = DAYS.map((d) => el('div', { class: 'p-1 sm:p-2 text-xs sm:text-sm font-semibold text-muted border-r border-b border-line' }, d));
-  for (let i = 0; i < blanks; i += 1) cells.push(blank());
-  for (let day = 1; day <= length; day += 1) cells.push(dayCell(`${month}-${String(day).padStart(2, '0')}`, data));
-  while (cells.length % 7 !== 0) cells.push(blank());
-  $('#grid').replaceChildren(...cells);
+function renderGrid(monthData) {
+  const first = parseISO(`${monthKey()}-01`);
+  const offset = (first.getUTCDay() + 6) % 7; // Monday-first calendar
+  const start = addDays(first, -offset);
+  const daysInMonth = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
+  const today = iso(new Date());
+  const fragment = document.createDocumentFragment();
+
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach((name) => {
+    fragment.append(el('div', { class: 'calendar-weekday', role: 'columnheader' }, name));
+  });
+
+  for (let i = 0; i < totalCells; i += 1) {
+    const date = addDays(start, i);
+    const key = iso(date);
+    const { leaveEvents, holidayEvents } = dayEvents(date, monthData.leaves, monthData.holidays);
+    const classes = [
+      'calendar-day-cell',
+      sameMonth(date, monthKey()) ? '' : 'is-outside',
+      key === today ? 'is-today' : '',
+      leaveEvents.length ? 'has-leave' : '',
+      holidayEvents.length ? 'has-holiday' : '',
+    ].filter(Boolean).join(' ');
+    const cell = el('div', { class: classes, role: 'cell' },
+      el('div', { class: 'calendar-day-number' }, String(date.getUTCDate()))
+    );
+
+    holidayEvents.forEach((holiday) => {
+      cell.append(el('span', { class: 'calendar-event calendar-event-holiday', title: holiday.name }, holiday.name));
+    });
+    leaveEvents.forEach((leave) => {
+      const label = leave.leave_type && leave.leave_type !== 'On leave'
+        ? `${leave.full_name} · ${leave.leave_type}`
+        : `${leave.full_name} · On leave`;
+      cell.append(el('span', { class: 'calendar-event calendar-event-leave', title: label }, label));
+    });
+    fragment.append(cell);
+  }
+
+  grid.replaceChildren(fragment);
 }
 
-function drawAgenda({ leaves, holidays }) {
-  const rows = [
-    ...holidays.map((h) => ({ date: h.date, when: weekdayDate(h.date), who: h.name, what: 'Holiday' })),
-    ...leaves.map((l) => ({ date: l.start_date, when: dateRange(l.start_date, l.end_date), who: l.full_name, what: `${l.leave_type}. ${l.department}` })),
+function renderAgenda(monthData) {
+  const entries = [
+    ...monthData.holidays.map((holiday) => ({
+      date: holiday.date, type: 'holiday', title: holiday.name, detail: 'Official holiday',
+    })),
+    ...monthData.leaves.map((leave) => ({
+      date: leave.start_date, type: 'leave', title: leave.full_name,
+      detail: `${dateLabel(leave.start_date)} – ${dateLabel(leave.end_date)} · ${leave.leave_type || 'On leave'}`,
+    })),
   ].sort((a, b) => a.date.localeCompare(b.date));
-  $('#agenda').replaceChildren(rows.length
-    ? el('ul', { class: 'sheet grid gap-0 py-1 sm:py-2' }, rows.map((r) =>
-      el('li', { class: 'grid sm:grid-cols-[14rem_1fr_1fr] gap-x-4 py-2 border-b border-line last:border-0' },
-        el('span', { class: 'text-muted tabular-nums' }, r.when), el('strong', {}, r.who), el('span', {}, r.what))))
-    : emptyState('No holidays and no approved leaves this month.'));
+
+  if (!entries.length) {
+    agenda.replaceChildren(emptyState('No approved leaves or holidays for this month.'));
+    return;
+  }
+
+  agenda.replaceChildren(el('div', { class: 'calendar-agenda-list' },
+    entries.map((entry) => el('article', { class: `calendar-agenda-item is-${entry.type}` },
+      el('div', { class: 'calendar-agenda-date' },
+        el('strong', {}, dateLabel(entry.date, { day: '2-digit' })),
+        el('span', {}, dateLabel(entry.date, { month: 'short' }))
+      ),
+      el('div', { class: 'calendar-agenda-details' },
+        el('strong', {}, entry.title),
+        el('span', {}, entry.detail)
+      )
+    ))
+  ));
 }
 
-async function load() {
-  const data = await api('GET', `/calendar?month=${month}`);
-  if (data.month !== month) return; // the person already moved to another month
-  $('#month-title').textContent = monthName(month);
-  drawGrid(data);
-  drawAgenda(data);
-  if (data.holiday_source === 'fallback') {
-    notify('The holiday service is not available right now. Movable holidays such as Holy Week may be missing.', 'wait');
-  } else {
-    $('#notice').hidden = true;
+async function loadMonth() {
+  const month = monthKey();
+  title.textContent = monthName(month);
+  scopeNote.textContent = 'Approved employee leaves and official holidays';
+  grid.setAttribute('aria-busy', 'true');
+  try {
+    const data = await api('GET', `/calendar?month=${encodeURIComponent(month)}`);
+    renderGrid(data);
+    renderAgenda(data);
+    notice.hidden = true;
+  } catch (error) {
+    notify(error.message, 'bad');
+    notice.textContent = error.message;
+    notice.hidden = false;
+    grid.replaceChildren(emptyState('Calendar could not be loaded. Please refresh.'));
+    agenda.replaceChildren();
+  } finally {
+    grid.removeAttribute('aria-busy');
   }
 }
 
-$('#previous').addEventListener('click', () => { moveMonth(-1); attempt(load); });
-$('#next').addEventListener('click', () => { moveMonth(1); attempt(load); });
-$('#today').addEventListener('click', () => { month = today.slice(0, 7); attempt(load); });
-
-const user = await startPage();
-$('#scope-note').textContent = user.role === 'hr' ? 'Approved leaves in all departments.' : `Approved leaves in ${user.department}.`;
-await attempt(async () => {
-  ({ today } = await api('GET', '/health'));
-  month = today.slice(0, 7);
-  await load();
+$('#previous')?.addEventListener('click', () => {
+  visibleMonth = new Date(Date.UTC(visibleMonth.getUTCFullYear(), visibleMonth.getUTCMonth() - 1, 1));
+  attempt(loadMonth);
 });
+$('#next')?.addEventListener('click', () => {
+  visibleMonth = new Date(Date.UTC(visibleMonth.getUTCFullYear(), visibleMonth.getUTCMonth() + 1, 1));
+  attempt(loadMonth);
+});
+$('#today')?.addEventListener('click', () => {
+  const now = new Date();
+  visibleMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+  attempt(loadMonth);
+});
+
+await startPage();
+await loadMonth();

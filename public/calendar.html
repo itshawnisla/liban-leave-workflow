@@ -1,24 +1,104 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Calendar · Liban</title>
+  <meta name="theme-color" content="#14243b">
+  <title>Leave Calendar | Liban Corporation</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/app.css">
   <script type="module" src="/js/calendar.js"></script>
 </head>
-<body>
-  <main id="main" class="mx-auto max-w-6xl px-4 py-6">
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-      <h1 id="month-title" aria-live="polite">Calendar</h1>
-      <div class="flex gap-2"><button class="btn" id="previous">Previous</button><button class="btn" id="today">This month</button><button class="btn" id="next">Next</button></div>
-    </div>
-    <p id="scope-note" class="text-muted mb-4"></p>
-    <p id="notice" role="status" class="notice mb-4" hidden></p>
-    <div id="grid" class="grid grid-cols-7 border-t border-l border-line bg-sheet rounded-md overflow-hidden"></div>
-    <h2 class="mt-8 mb-3">Away this month</h2>
-    <div id="agenda"></div>
+<body class="liban-calendar-page">
+
+  <main id="main" class="liban-calendar-main">
+
+    <section class="calendar-hero">
+      <div class="calendar-hero-copy">
+        <div class="calendar-eyebrow">
+          <span>LIBAN CORPORATION</span>
+          <span>/</span>
+          <span>EMPLOYEE PORTAL</span>
+        </div>
+        <h1>Leave Calendar</h1>
+        <p>View approved employee leaves and upcoming holidays in one place.</p>
+      </div>
+
+      <div class="calendar-hero-mark" aria-hidden="true">
+        <span>LC</span>
+        <small>PEOPLE FIRST. ALWAYS.</small>
+      </div>
+    </section>
+
+    <section class="calendar-workspace">
+
+      <div class="calendar-toolbar">
+        <div class="calendar-toolbar-copy">
+          <span class="calendar-section-label">SCHEDULE OVERVIEW</span>
+          <h2 id="month-title" aria-live="polite">Calendar</h2>
+          <p id="scope-note">Approved employee leaves</p>
+        </div>
+
+        <div class="calendar-navigation" aria-label="Calendar navigation">
+          <button class="calendar-nav-button" id="previous" type="button">
+            <span aria-hidden="true">←</span>
+            Previous
+          </button>
+
+          <button class="calendar-today-button" id="today" type="button">
+            This month
+          </button>
+
+          <button class="calendar-nav-button" id="next" type="button">
+            Next
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+
+      <p id="notice" role="status" class="notice mb-4" hidden></p>
+
+      <div class="calendar-card">
+        <div class="calendar-card-heading">
+          <div>
+            <h3>Monthly Schedule</h3>
+            <p>Approved leaves and official holidays</p>
+          </div>
+
+          <div class="calendar-legend">
+            <span><i class="legend-leave"></i> Approved leave</span>
+            <span><i class="legend-holiday"></i> Holiday</span>
+            <span><i class="legend-today"></i> Today</span>
+          </div>
+        </div>
+
+        <div class="calendar-grid-wrap">
+          <div id="grid" class="calendar-grid"></div>
+        </div>
+      </div>
+
+      <section class="calendar-agenda-card">
+        <div class="calendar-agenda-heading">
+          <div>
+            <span class="calendar-section-label">MONTHLY ACTIVITIES</span>
+            <h2>Away This Month</h2>
+            <p>Upcoming holidays and approved employee leave schedules.</p>
+          </div>
+
+          <div class="calendar-agenda-icon" aria-hidden="true">▤</div>
+        </div>
+
+        <div id="agenda"></div>
+      </section>
+
+    </section>
+
+    <footer class="calendar-page-footer">
+      <strong>LIBAN CORPORATION</strong>
+      <span>Better Workplaces, Smarter Leave Management.</span>
+    </footer>
+
   </main>
 </body>
 </html>

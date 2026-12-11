@@ -1,0 +1,113 @@
+/* LIBAN employee dashboard — direct stylesheet (not processed by Tailwind) */
+:root {
+  color-scheme: light;
+  --dash-ink: #172b43;
+  --dash-muted: #718096;
+  --dash-line: #e3eaf0;
+  --dash-green: #087c70;
+  --dash-green-dark: #075e56;
+  --dash-shadow: 0 12px 32px rgba(20,43,69,.065);
+}
+* { box-sizing: border-box; }
+html { min-width: 320px; background: #f3f6f8; }
+body.liban-leave-page {
+  margin: 0; min-height: 100vh; background: #f3f6f8; color: var(--dash-ink);
+  font-family: "Public Sans", Inter, "Segoe UI", Arial, sans-serif; font-size: 14px; line-height: 1.55;
+}
+.liban-leave-page button,.liban-leave-page input,.liban-leave-page select,.liban-leave-page textarea { font: inherit; }
+.liban-leave-page button { cursor: pointer; }
+.liban-leave-page [hidden] { display:none !important; }
+.liban-leave-page .leave-dashboard { width:min(1240px,calc(100% - 56px)); margin:30px auto 0; overflow:visible; }
+.liban-leave-page .leave-welcome {
+  position:relative; display:flex; align-items:center; min-height:185px; overflow:hidden;
+  padding:32px 38px; margin:0 0 24px; border:1px solid rgba(255,255,255,.12); border-radius:20px;
+  color:#fff; background:linear-gradient(118deg,#12344a 0%,#0d625d 62%,#0b8878 100%);
+  box-shadow:0 16px 34px rgba(14,65,75,.15);
+}
+.liban-leave-page .leave-welcome::after { content:""; position:absolute; right:-70px; top:-145px; width:360px; height:360px; border:1px solid rgba(255,255,255,.13); border-radius:50%; box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 70px rgba(255,255,255,.025); pointer-events:none; }
+.liban-leave-page .leave-welcome-content { position:relative; z-index:1; max-width:720px; }
+.liban-leave-page .leave-breadcrumb { display:flex; gap:10px; margin-bottom:12px; color:rgba(255,255,255,.72); font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+.liban-leave-page .breadcrumb-divider { color:rgba(255,255,255,.4); }
+.liban-leave-page .leave-welcome h1 { margin:0 0 8px; color:#fff; font-size:clamp(30px,4vw,42px); font-weight:800; letter-spacing:-.04em; line-height:1.1; }
+.liban-leave-page .leave-welcome p { max-width:620px; margin:0; color:rgba(255,255,255,.84); font-size:14px; }
+.liban-leave-page .leave-welcome-decoration,.liban-leave-page .leave-welcome-decoration::before,.liban-leave-page .leave-welcome-decoration::after,.liban-leave-page .welcome-icon,.liban-leave-page .leave-heading-icon,.liban-leave-page .leave-heading-icon svg { display:none !important; }
+.liban-leave-page .leave-dashboard-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr); align-items:start; gap:22px; overflow:visible; }
+.liban-leave-page .leave-content-column { display:grid; gap:22px; min-width:0; }
+.liban-leave-page .leave-sidebar-column { position:sticky; top:96px; }
+.liban-leave-page .leave-form-panel,.liban-leave-page .leave-requests-section,.liban-leave-page .leave-balance-panel,.liban-leave-page .leave-info-panel {
+  min-width:0; padding:26px; border:1px solid var(--dash-line); border-radius:17px; background:#fff; box-shadow:var(--dash-shadow);
+}
+.liban-leave-page .leave-section-heading,.liban-leave-page .leave-panel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:22px; }
+.liban-leave-page .leave-eyebrow { display:inline-block; margin-bottom:6px; color:var(--dash-green); font-size:10px; font-weight:850; letter-spacing:.13em; text-transform:uppercase; }
+.liban-leave-page .leave-section-heading h2,.liban-leave-page .leave-panel-heading h2 { margin:0; color:var(--dash-ink); font-size:22px; font-weight:800; letter-spacing:-.025em; }
+.liban-leave-page .leave-heading-description,.liban-leave-page .leave-panel-heading p { margin:5px 0 0; color:var(--dash-muted); font-size:12px; }
+.liban-leave-page #leave-form { display:grid; gap:16px; }
+.liban-leave-page .leave-field { display:grid; gap:7px; min-width:0; }
+.liban-leave-page .leave-field label,.liban-leave-page .leave-field .label { color:#33485e; font-size:12px; font-weight:750; }
+.liban-leave-page .leave-field .input,.liban-leave-page .leave-year-select .input {
+  width:100%; min-height:45px; padding:10px 12px; border:1px solid #d9e2e9; border-radius:9px; outline:none; background:#fff; color:#1d3349; transition:border-color .18s,box-shadow .18s;
+}
+.liban-leave-page .leave-field textarea.input { min-height:112px; resize:vertical; }
+.liban-leave-page .leave-field .input:focus,.liban-leave-page .leave-year-select .input:focus { border-color:#159482; box-shadow:0 0 0 3px rgba(21,148,130,.12); }
+.liban-leave-page .leave-field-hint { color:#8996a5; font-size:11px; }
+.liban-leave-page .leave-date-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.liban-leave-page .leave-form-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding-top:3px; }
+.liban-leave-page .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:40px; padding:9px 15px; border:1px solid #d8e1e8; border-radius:9px; background:#fff; color:#42566b; font-size:12px; font-weight:750; transition:background .18s,border-color .18s,transform .18s; }
+.liban-leave-page .btn:hover { border-color:#aebfc9; background:#f7fafb; }
+.liban-leave-page .btn-main,.liban-leave-page .leave-submit { border-color:var(--dash-green); background:var(--dash-green); color:#fff; box-shadow:0 5px 12px rgba(8,124,112,.16); }
+.liban-leave-page .btn-main:hover,.liban-leave-page .leave-submit:hover { border-color:var(--dash-green-dark); background:var(--dash-green-dark); }
+.liban-leave-page .btn-bad { border-color:#f0d5d5; background:#fff8f8; color:#b54747; }
+.liban-leave-page .leave-form-security { display:flex; align-items:center; gap:8px; color:#77889a; font-size:11px; }
+.liban-leave-page .leave-form-security span { display:grid; place-items:center; width:19px; height:19px; border-radius:50%; background:#e8f5ef; color:#16815f; font-weight:900; }
+.liban-leave-page .notice { padding:11px 13px; border:1px solid #dce6eb; border-radius:9px; background:#f7fafb; color:#40566a; font-size:12px; }
+.liban-leave-page .notice-good { border-color:#cce9dd; background:#f0faf5; color:#176447; }
+.liban-leave-page .notice-bad { border-color:#f0d1d1; background:#fff5f5; color:#a33e3e; }
+.liban-leave-page .leave-panel-heading { align-items:flex-start; }
+.liban-leave-page .leave-year-select { display:grid; gap:4px; color:#718096; font-size:10px; font-weight:750; }
+.liban-leave-page .leave-year-select .input { min-height:36px; width:88px; padding:6px 8px; font-size:12px; }
+.liban-leave-page .leave-balances { display:grid; gap:0; }
+.liban-leave-page .leave-balances>div { padding:14px 0; border-bottom:1px solid #edf1f4; }
+.liban-leave-page .leave-balances>div:last-child { border-bottom:0; }
+.liban-leave-page .leave-balances .font-semibold { color:#354b60; font-size:12px; font-weight:750; }
+.liban-leave-page .leave-balances .text-xl { color:#087c70; font-size:20px; font-weight:850; }
+.liban-leave-page .leave-balances .text-sm { color:#8794a2; font-size:10px; }
+.liban-leave-page .leave-balances .bg-line { height:7px; margin-top:9px; border-radius:20px; background:#edf1f4; }
+.liban-leave-page .leave-balances .bg-accent { background:#0d8a76; }
+.liban-leave-page .leave-balances .bg-wait-fill { background:#e5aa55; }
+.liban-leave-page .leave-legend { display:flex; gap:16px; padding-top:13px; border-top:1px solid #edf1f4; color:#718096; font-size:10px; }
+.liban-leave-page .leave-legend span { display:inline-flex; align-items:center; gap:6px; }
+.liban-leave-page .leave-legend i { width:8px; height:8px; border-radius:50%; background:#0d8a76; }
+.liban-leave-page .leave-legend .legend-pending { background:#e5aa55; }
+.liban-leave-page .leave-info-panel { display:flex; align-items:flex-start; gap:13px; border-color:#d7e9e6; background:#f4faf8; box-shadow:none; }
+.liban-leave-page .leave-info-icon { flex:0 0 30px; display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:#dcefe9; color:#087c70; font-weight:850; }
+.liban-leave-page .leave-info-panel h3 { margin:1px 0 4px; color:#1d4b49; font-size:13px; font-weight:800; }
+.liban-leave-page .leave-info-panel p { margin:0; color:#607b7a; font-size:11px; line-height:1.6; }
+.liban-leave-page .leave-requests-section { padding:26px; }
+.liban-leave-page .leave-requests-section .leave-panel-heading { margin-bottom:18px; }
+.liban-leave-page .leave-requests-section .leave-panel-heading h2 { margin:0; color:var(--dash-ink); font-size:22px; font-weight:800; }
+.liban-leave-page .leave-requests-section .leave-panel-heading p { margin:5px 0 0; color:var(--dash-muted); font-size:12px; }
+.liban-leave-page .leave-requests-list { display:grid; gap:13px; }
+.liban-leave-page .sheet { padding:18px; border:1px solid #e3eaf0; border-radius:12px; background:#fff; }
+.liban-leave-page .sheet h3 { margin:0; color:#20384f; font-size:14px; font-weight:800; }
+.liban-leave-page .sheet p { margin:9px 0 0; color:#65778a; font-size:12px; overflow-wrap:anywhere; }
+.liban-leave-page .sheet p strong { color:#304a61; }
+.liban-leave-page .status { display:inline-flex; align-items:center; padding:5px 9px; border-radius:30px; font-size:10px; font-weight:800; white-space:nowrap; }
+.liban-leave-page .status-pending_head,.liban-leave-page .status-pending_hr { background:#fff4df; color:#95600f; }
+.liban-leave-page .status-approved { background:#e7f6ee; color:#18734c; }
+.liban-leave-page .status-rejected { background:#fff0f0; color:#a33e3e; }
+.liban-leave-page .status-cancelled { background:#eef1f4; color:#697887; }
+.liban-leave-page .trail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid #edf1f4; }
+.liban-leave-page .trail>div { min-width:0; padding-left:9px; border-left:2px solid #dce5e9; }
+.liban-leave-page .trail-approved { border-left-color:#16815f !important; }
+.liban-leave-page .trail-now { border-left-color:#d99a36 !important; }
+.liban-leave-page .trail-rejected { border-left-color:#c45c5c !important; }
+.liban-leave-page .trail-name { color:#40566a; font-size:10px; font-weight:800; }
+.liban-leave-page .trail-role { color:#8a97a5; font-size:9px; line-height:1.4; }
+.liban-leave-page .leave-pager { margin-top:15px; }
+.liban-leave-page .leave-pager>div { display:flex; align-items:center; gap:12px; color:#748395; font-size:11px; }
+.liban-leave-page .leave-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:24px 4px 30px; color:#8995a3; font-size:10px; }
+.liban-leave-page .leave-footer>div { display:grid; gap:3px; }
+.liban-leave-page .leave-footer strong { color:#536579; font-size:10px; letter-spacing:.08em; }
+@media(max-width:900px) { .liban-leave-page .leave-dashboard-grid { grid-template-columns:minmax(0,1fr) minmax(250px,.8fr); gap:16px; } .liban-leave-page .leave-form-panel,.liban-leave-page .leave-requests-section,.liban-leave-page .leave-balance-panel,.liban-leave-page .leave-info-panel { padding:20px; } }
+@media(max-width:700px) { .liban-leave-page .leave-dashboard { width:calc(100% - 28px); margin-top:20px; } .liban-leave-page .leave-welcome { min-height:160px; padding:25px 22px; border-radius:15px; } .liban-leave-page .leave-dashboard-grid { grid-template-columns:1fr; } .liban-leave-page .leave-sidebar-column { position:static; } .liban-leave-page .leave-date-grid { gap:10px; } .liban-leave-page .leave-form-panel,.liban-leave-page .leave-requests-section,.liban-leave-page .leave-balance-panel,.liban-leave-page .leave-info-panel { padding:18px; border-radius:14px; } }
+@media(max-width:420px) { .liban-leave-page .leave-date-grid { grid-template-columns:1fr; } .liban-leave-page .leave-trail { grid-template-columns:1fr; } .liban-leave-page .leave-form-actions>button { width:100%; } }

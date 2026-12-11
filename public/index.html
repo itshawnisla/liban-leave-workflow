@@ -1,48 +1,231 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Log in · Liban</title>
+  <meta name="theme-color" content="#101d35">
+  <title>Welcome to Liban Corporation</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/app.css">
   <script type="module" src="/js/login.js"></script>
 </head>
-<body>
-  <main class="mx-auto max-w-5xl px-4 py-10 grid gap-10 md:grid-cols-2 md:items-start">
-    <section>
-      <p class="font-bold text-accent text-xl mb-6">Liban</p>
-      <h1 class="text-3xl sm:text-4xl">File your leave. See who still has to sign.</h1>
-      <p class="mt-4 text-muted max-w-prose">Liban replaces the paper leave form. It counts the working days, checks your balance, and sends the request to your department head and then to HR.</p>
-      <p class="mt-6 flex flex-wrap gap-x-5 gap-y-2"><a href="/architecture">System architecture</a><a href="/compare">Before and after</a></p>
+
+<body class="login-page">
+  <main class="login-layout">
+
+    <section class="login-brand">
+      <div class="brand-top">
+        <div class="brand-logo">L</div>
+        <span class="brand-name">liban<span>.</span></span>
+      </div>
+
+      <div class="brand-content">
+        <span class="brand-eyebrow">EMPLOYEE MANAGEMENT PLATFORM</span>
+        <h1>
+          Leave management,
+          <span>made effortless.</span>
+        </h1>
+
+        <p class="brand-description">
+          A smarter way to manage employee leaves, track balances,
+          and streamline workplace approvals. Everything your team
+          needs in one place.
+        </p>
+
+        <div class="brand-features">
+          <div class="brand-feature">
+            <span class="feature-icon">✓</span>
+            <div>
+              <strong>Smart Leave Tracking</strong>
+              <small>Monitor leave balances with ease.</small>
+            </div>
+          </div>
+
+          <div class="brand-feature">
+            <span class="feature-icon">↗</span>
+            <div>
+              <strong>Streamlined Approvals</strong>
+              <small>From department head to HR.</small>
+            </div>
+          </div>
+
+          <div class="brand-feature">
+            <span class="feature-icon">◷</span>
+            <div>
+              <strong>Real-Time Overview</strong>
+              <small>Stay updated with your requests.</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="brand-footer">
+        <span>LIBAN CORPORATION</span>
+        <span>Better Workplaces, Smarter Leave Management.</span>
+      </div>
+
+      <div class="brand-decoration decoration-one"></div>
+      <div class="brand-decoration decoration-two"></div>
     </section>
-    <section class="sheet">
-      <form id="login" novalidate>
-        <h2 class="mb-4">Log in</h2>
-        <p class="notice mb-4" data-error role="alert" hidden></p>
-        <label class="label" for="email">Email</label>
-        <input class="input mb-4" id="email" name="email" type="email" autocomplete="username" required>
-        <label class="label" for="password">Password</label>
-        <input class="input mb-5" id="password" name="password" type="password" autocomplete="current-password" required>
-        <button class="btn btn-main w-full">Log in</button>
-        <p class="mt-4">New here? <button type="button" class="btn-text" data-switch>Create an account</button></p>
-      </form>
-      <form id="register" novalidate hidden>
-        <h2 class="mb-4">Create an employee account</h2>
-        <p class="notice mb-4" data-error role="alert" hidden></p>
-        <label class="label" for="r-name">Full name</label>
-        <input class="input mb-4" id="r-name" name="full_name" autocomplete="name" required>
-        <label class="label" for="r-department">Department</label>
-        <select class="input mb-4" id="r-department" name="department_id" required></select>
-        <label class="label" for="r-email">Email</label>
-        <input class="input mb-4" id="r-email" name="email" type="email" autocomplete="username" required>
-        <label class="label" for="r-password">Password</label>
-        <input class="input" id="r-password" name="password" type="password" autocomplete="new-password" aria-describedby="r-hint" required>
-        <p id="r-hint" class="text-sm text-muted mt-1 mb-5">At least 8 characters.</p>
-        <button class="btn btn-main w-full">Create account</button>
-        <p class="mt-4">Have an account? <button type="button" class="btn-text" data-switch>Log in</button></p>
-      </form>
+
+    <section class="login-panel">
+      <div class="login-card">
+
+        <div class="login-card-heading">
+          <span class="login-label">YOUR WORKSPACE</span>
+          <h2>Welcome back!</h2>
+          <p>Enter your credentials to access your account.</p>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="login" class="auth-form" novalidate>
+          <p class="notice mb-4" data-error role="alert" hidden></p>
+
+          <div class="auth-field">
+            <label for="email">Email address</label>
+            <input
+              class="input"
+              id="email"
+              name="email"
+              type="email"
+              placeholder="you@company.com"
+              autocomplete="username"
+              required
+            >
+          </div>
+
+          <div class="auth-field">
+            <label for="password">Password</label>
+
+            <div class="password-wrapper">
+              <input
+                class="input"
+                id="password"
+                name="password"
+                type="password"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              >
+
+              <button
+                type="button"
+                class="password-toggle"
+                id="togglePassword"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
+                <svg
+                  id="eyeIcon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button class="btn btn-main login-submit" type="submit">
+            Sign in to Liban <span>→</span>
+          </button>
+
+          <p class="login-switch">
+            Don't have an account?
+            <button type="button" class="btn-text" data-switch>
+              Create an account
+            </button>
+          </p>
+        </form>
+
+        <!-- REGISTRATION FORM -->
+        <form id="register" class="auth-form" novalidate hidden>
+          <p class="notice mb-4" data-error role="alert" hidden></p>
+
+          <div class="auth-field">
+            <label for="r-name">Full name</label>
+            <input
+              class="input"
+              id="r-name"
+              name="full_name"
+              type="text"
+              placeholder="Enter your full name"
+              autocomplete="name"
+              required
+            >
+          </div>
+
+          <div class="auth-field">
+            <label for="r-department">Department</label>
+            <select
+              class="input"
+              id="r-department"
+              name="department_id"
+              required
+            ></select>
+          </div>
+
+          <div class="auth-field">
+            <label for="r-email">Email address</label>
+            <input
+              class="input"
+              id="r-email"
+              name="email"
+              type="email"
+              placeholder="you@company.com"
+              autocomplete="username"
+              required
+            >
+          </div>
+
+          <div class="auth-field">
+            <label for="r-password">Password</label>
+            <input
+              class="input"
+              id="r-password"
+              name="password"
+              type="password"
+              placeholder="Create a password"
+              autocomplete="new-password"
+              aria-describedby="r-hint"
+              required
+            >
+            <small id="r-hint" class="field-hint">
+              At least 8 characters.
+            </small>
+          </div>
+
+          <button class="btn btn-main login-submit" type="submit">
+            Create your account <span>→</span>
+          </button>
+
+          <p class="login-switch">
+            Already have an account?
+            <button type="button" class="btn-text" data-switch>
+              Sign in
+            </button>
+          </p>
+        </form>
+
+        <div class="login-card-footer">
+          <a href="/architecture">System architecture</a>
+          <span>·</span>
+          <a href="/compare">Before and after</a>
+        </div>
+      </div>
+
+      <p class="login-copyright">
+        © 2026 Liban Corporation. All rights reserved.
+      </p>
     </section>
+
   </main>
 </body>
 </html>
