@@ -2,7 +2,7 @@
 
 Liban is an online leave form that counts working days, checks the leave balance, and sends each request to the department head and then to HR.
 
-**Live URL:** _add the Render link here after deploying_
+**Live URL:** https://liban-leave-workflow.onrender.com (free plan: the first visit after a quiet spell can take about a minute to wake up)
 
 ## 1. Problem, objectives and users
 
