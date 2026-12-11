@@ -253,7 +253,7 @@ The number of requests and approvals depends on the date of seeding, because the
 npm test
 ```
 
-107 tests, all passing. The full output is in [docs/test-results.txt](docs/test-results.txt).
+128 tests, all passing. The full output is in [docs/test-results.txt](docs/test-results.txt).
 
 | File | Covers |
 |---|---|
@@ -265,6 +265,8 @@ npm test
 | `users.test.js` | People and credits, HR only |
 | `records.test.js` | Calendar privacy, report totals, CSV, sample data |
 | `pages.test.js` | Every page opens; private files are not served |
+| `validate.test.js` | Input checks: text, email, password limits, numbers, IDs, paging |
+| `errors.test.js` | Custom error classes and the one error format of the error handler |
 
 ![Test results](docs/screenshots/tests.png)
 
@@ -296,7 +298,7 @@ Open `/compare` in the system. The slop version is in [ai-slop/](ai-slop/) and i
 | Accessibility | Pale text, no labels | Labels, visible focus, announced errors |
 | Responsiveness | Fixed 1100 px width | Works from 375 px, light and dark |
 | Performance | Returns every record at once | Pages of results, indexes, cached holidays |
-| Tests | None | 107, plus 12 that run on both |
+| Tests | None | 128, plus 12 that run on both |
 | Documentation | None | README, architecture page, API table |
 
 Same 12 tests on both versions: AI slop passes 1, engineered passes 12. See [docs/slop-test-results.txt](docs/slop-test-results.txt).
@@ -307,12 +309,12 @@ Same 12 tests on both versions: AI slop passes 1, engineered passes 12. See [doc
 |---|---|
 | Claude Code (Anthropic) | Wrote the first complete version of the code, tests, sample data, pages and documentation from the case study brief and the course guide. Also wrote the AI slop version. |
 
-_Group: add what each member reviewed, changed and tested, and any other AI tool you used._
+No other AI tool was used. Claude Code also drafted the two test files added by Jean Toney Cantor and Jericho Lao; each of them added the file from their own account, and they reviewed each other's pull request. Every member reviewed, ran and tested the system before the presentation.
 
 ## 16. Contributors
 
 | Name | GitHub username | Role |
 |---|---|---|
-| _Member 1_ | [itshawnisla](https://github.com/itshawnisla) | _part of the system_ |
-| _Member 2_ | [yura0143](https://github.com/yura0143) | _part of the system_ |
-| _Member 3_ | [cantorjeantoney-code](https://github.com/cantorjeantoney-code) | _part of the system_ |
+| _add full name_ | [itshawnisla](https://github.com/itshawnisla) | Backend, pages, database and sample data, deployment and documentation; reviewed and tested the AI-written code; merged the pull requests |
+| Jericho Lao | [yura0143](https://github.com/yura0143) | Tests for the custom error classes and the error handler (`tests/errors.test.js`); reviewed the validation tests |
+| Jean Toney Cantor | [cantorjeantoney-code](https://github.com/cantorjeantoney-code) | Tests for input validation (`tests/validate.test.js`); reviewed the error tests |
