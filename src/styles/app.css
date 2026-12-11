@@ -2,6 +2,181 @@
 @import "tailwindcss";
 
 /* =========================================
+   SHARED PAGE STYLES
+   Used by Approvals, Reports, People and Compare (buttons, fields,
+   status badges, tables, dialogs). They sit in Tailwind layers, so the
+   page designs below (dashboard, calendar, login, header) override them.
+========================================= */
+
+@font-face {
+  font-family: "Public Sans";
+  src: url("/fonts/public-sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --desk: #f4f7fa;
+  --sheet: #ffffff;
+  --ink: #14243b;
+  --muted: #5f6d80;
+  --line: #e1e8ee;
+  --field: #b9c4cf;
+  --accent: #078c78;
+  --on-accent: #ffffff;
+  --accent-soft: #e9f7f3;
+  --wait: #8a5200;
+  --wait-fill: #d48a1c;
+  --wait-soft: #fbeed5;
+  --bad: #a52a20;
+  --bad-soft: #fae3e0;
+}
+
+@theme inline {
+  --color-desk: var(--desk);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-wait: var(--wait);
+  --color-wait-fill: var(--wait-fill);
+  --color-wait-soft: var(--wait-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+}
+
+@layer base {
+  body { @apply bg-desk text-ink leading-normal min-h-dvh; font-family: Inter, "Segoe UI", "Public Sans", Arial, sans-serif; }
+  h1 { @apply text-2xl font-bold tracking-tight text-balance; }
+  h2 { @apply text-lg font-semibold; }
+  a { @apply text-accent underline underline-offset-2; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  th { @apply text-left font-semibold text-sm text-muted; }
+  dialog { @apply m-auto w-[min(32rem,calc(100%-2rem))] max-h-[90dvh] overflow-y-auto rounded-2xl bg-sheet text-ink border border-line p-6; box-shadow: 0 24px 60px rgba(20, 36, 59, 0.25); }
+  dialog::backdrop { background: rgb(15 30 45 / 0.55); backdrop-filter: blur(2px); }
+}
+
+@layer components {
+  .sheet { @apply bg-sheet border border-line rounded-2xl p-5 sm:p-6; box-shadow: 0 5px 20px rgba(20, 36, 59, 0.04); }
+  .btn { @apply inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg border border-field font-semibold text-sm text-ink no-underline cursor-pointer bg-sheet hover:bg-accent-soft disabled:opacity-60 disabled:cursor-wait; transition: background 0.2s, border-color 0.2s, filter 0.2s; }
+  .btn-main { @apply bg-accent text-on-accent border-accent hover:bg-accent hover:brightness-110; box-shadow: 0 6px 16px rgba(7, 140, 120, 0.22); }
+  .btn-bad { @apply text-bad border-bad hover:bg-bad-soft; }
+  .btn-text { @apply min-h-11 sm:min-h-8 px-1 font-semibold text-accent underline underline-offset-2 cursor-pointer; }
+  .label { @apply block font-semibold text-sm mb-1; }
+  .input { @apply block w-full min-h-11 px-3 py-2 rounded-lg border border-field bg-sheet text-ink text-base; }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(7, 140, 120, 0.12); outline: none; }
+  .text-muted { @apply text-muted; }
+  .notice { @apply rounded-lg border px-3 py-2 border-line; }
+  .notice-bad { @apply bg-bad-soft text-bad border-bad; }
+  .notice-good { @apply bg-accent-soft text-ink border-accent; }
+  .notice-wait { @apply bg-wait-soft text-wait border-wait; }
+
+  .status { @apply inline-block whitespace-nowrap rounded-full px-3 py-0.5 text-xs font-bold; }
+  .status-pending_head, .status-pending_hr { @apply bg-wait-soft text-wait; }
+  .status-approved { @apply bg-accent-soft text-accent; }
+  .status-rejected { @apply bg-bad-soft text-bad; }
+  .status-cancelled { @apply border border-line text-muted; }
+
+  /* The signature boxes at the bottom of the paper leave form. */
+  .trail { @apply grid grid-cols-3 gap-3 mt-4; }
+  .trail-name { @apply flex items-end min-h-11 pb-1 border-b-2 border-field font-semibold text-sm break-words; }
+  .trail-open .trail-name { @apply border-dashed text-muted font-normal; }
+  .trail-now .trail-name { @apply border-solid border-wait-fill text-wait; }
+  .trail-rejected .trail-name { @apply border-bad text-bad; }
+  .trail-role { @apply text-xs text-muted pt-1; }
+
+  .table { @apply w-full border-collapse text-sm; }
+  .table th { @apply text-xs uppercase tracking-wider; background: #f4f7f9; }
+  .table th, .table td { @apply px-3 py-3 border-b border-line align-middle; }
+  .table tbody tr:hover td { background: #fbfefd; }
+  .table .num { @apply text-right tabular-nums; }
+}
+
+/* Title banner of Approvals, Reports and People, matching My Leave and Calendar */
+.page-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+  padding: 30px 34px;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #13344a, #075d58 55%, #078c78);
+  color: #fff;
+  box-shadow: 0 12px 30px rgba(7, 93, 88, 0.16);
+}
+
+.page-hero::after {
+  content: "";
+  position: absolute;
+  top: -120px;
+  right: -90px;
+  width: 300px;
+  height: 300px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  box-shadow: 0 0 0 45px rgba(255, 255, 255, 0.03);
+  pointer-events: none;
+}
+
+.page-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.page-hero-eyebrow {
+  margin: 0 0 10px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.page-hero h1 {
+  margin: 0 0 6px;
+  color: #fff;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.page-hero-text {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+}
+
+.page-hero .btn {
+  border-color: #fff;
+  background: #fff;
+  color: #075d58;
+  box-shadow: none;
+}
+
+.page-hero .btn:hover {
+  background: #e9f7f3;
+}
+
+@media (max-width: 640px) {
+  .page-hero {
+    padding: 24px 22px;
+    border-radius: 16px;
+  }
+
+  .page-hero .btn {
+    width: 100%;
+  }
+}
+
+/* =========================================
    LIBAN CORPORATION - GLOBAL HEADER
 ========================================= */
 
@@ -95,6 +270,273 @@
 .liban-nav-link.is-active {
   color: #087967;
   font-weight: 800;
+}
+
+.liban-nav-link.is-active::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #078c78;
+}
+
+.liban-nav-link:focus-visible,
+.liban-logout-button:focus-visible,
+.liban-menu-toggle:focus-visible {
+  outline: 3px solid rgba(7, 140, 120, 0.35);
+  outline-offset: 2px;
+}
+
+/* The person who is logged in, on the right of the header */
+.liban-profile {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.liban-avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9f7f3;
+  color: #087967;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.liban-profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.liban-profile-name {
+  overflow: hidden;
+  color: #14243b;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.liban-profile-role,
+.liban-profile-department {
+  color: #7b8797;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.liban-profile-role {
+  color: #078c78;
+  font-weight: 700;
+}
+
+.liban-logout-button {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid #e1e8ee;
+  border-radius: 9px;
+  background: #fff;
+  color: #40516a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.liban-logout-button:hover {
+  border-color: #d9a3a3;
+  background: #fff6f6;
+  color: #a93232;
+}
+
+/* Only shown on small screens */
+.liban-menu-toggle {
+  display: none;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 11px 10px;
+  border: 1px solid #e1e8ee;
+  border-radius: 9px;
+  background: #fff;
+  cursor: pointer;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.menu-icon-line {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: #40516a;
+  transition: 0.2s ease;
+}
+
+.liban-menu-toggle.is-open .menu-icon-line:nth-child(1) {
+  transform: translateY(8px) rotate(45deg);
+}
+
+.liban-menu-toggle.is-open .menu-icon-line:nth-child(2) {
+  opacity: 0;
+}
+
+.liban-menu-toggle.is-open .menu-icon-line:nth-child(3) {
+  transform: translateY(-8px) rotate(-45deg);
+}
+
+@media (max-width: 900px) {
+  .liban-header-inner {
+    width: calc(100% - 28px);
+    gap: 14px;
+  }
+
+  .liban-profile-department {
+    display: none;
+  }
+}
+
+/* Phones and small tablets: the links fold into a menu */
+@media (max-width: 760px) {
+  .liban-header-inner {
+    flex-wrap: wrap;
+    min-height: 64px;
+    padding: 11px 0;
+    gap: 10px;
+  }
+
+  .liban-brand-copy small {
+    display: none;
+  }
+
+  .liban-menu-toggle {
+    display: flex;
+    order: 3;
+  }
+
+  .liban-profile {
+    order: 1;
+  }
+
+  .liban-profile-details {
+    display: none;
+  }
+
+  .liban-logout-button {
+    order: 2;
+    padding: 0 11px;
+  }
+
+  .liban-nav-links {
+    order: 4;
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    padding: 6px 0 4px;
+    border-top: 1px solid #edf1f5;
+  }
+
+  .liban-nav-links.is-open {
+    display: flex;
+  }
+
+  .liban-nav-link {
+    min-height: 44px;
+    border-radius: 8px;
+  }
+
+  .liban-nav-link.is-active {
+    background: #f0faf7;
+  }
+
+  .liban-nav-link.is-active::after {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .liban-logout-button span:last-child {
+    display: none;
+  }
+}
+
+/* =========================================
+   LIBAN CORPORATION - GLOBAL FOOTER
+========================================= */
+
+.liban-global-footer {
+  margin-top: 40px;
+  border-top: 1px solid #e5eaf0;
+  background: #fff;
+}
+
+.liban-footer-inner {
+  width: min(1440px, calc(100% - 64px));
+  margin: 0 auto;
+  padding: 22px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  color: #7b8797;
+  font-size: 12px;
+}
+
+.liban-footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.liban-footer-brand strong {
+  color: #26374d;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+}
+
+.liban-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.liban-footer-links a {
+  color: #078c78;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.liban-footer-links a:hover {
+  text-decoration: underline;
+}
+
+.liban-footer-copy {
+  width: 100%;
+  margin: 0;
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .liban-footer-inner {
+    width: calc(100% - 28px);
+  }
 }
 
 /* =========================================
