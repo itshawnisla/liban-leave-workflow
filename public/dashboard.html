@@ -1,52 +1,232 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My leave · Liban</title>
+  <meta name="theme-color" content="#10263f">
+  <meta name="description" content="Liban Corporation Employee Leave Management Portal">
+  <title>My Leave | Liban Corporation</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/dashboard-ui.css">
   <script type="module" src="/js/dashboard.js"></script>
 </head>
-<body>
-  <main id="main" class="mx-auto max-w-6xl px-4 py-6">
-    <h1 class="mb-4">My leave</h1>
-    <p id="notice" role="status" class="notice mb-4" hidden></p>
-    <div class="grid gap-6 lg:grid-cols-[22rem_1fr] lg:items-start">
-      <form id="leave-form" class="sheet" novalidate>
-        <h2 id="form-title" class="mb-4">File a leave</h2>
-        <p class="notice mb-4" data-error role="alert" hidden></p>
-        <label class="label" for="type">Leave type</label>
-        <select class="input" id="type" name="leave_type_id" aria-describedby="type-rule"></select>
-        <p id="type-rule" class="text-sm text-muted mt-1 mb-4"></p>
-        <div class="grid grid-cols-2 gap-3 mb-4">
-          <div class="min-w-0"><label class="label" for="start">First day</label><input class="input" type="date" id="start" name="start_date" required></div>
-          <div class="min-w-0"><label class="label" for="end">Last day</label><input class="input" type="date" id="end" name="end_date" required></div>
+
+<body class="liban-leave-page">
+
+  <main id="main" class="leave-dashboard">
+
+    <!-- PAGE HEADER -->
+    <header class="leave-welcome">
+      <div class="leave-welcome-content">
+        <div class="leave-breadcrumb">
+          <span>LIBAN CORPORATION</span>
+          <span class="breadcrumb-divider">/</span>
+          <span>EMPLOYEE PORTAL</span>
         </div>
-        <p id="preview" class="notice mb-4 text-sm" aria-live="polite" hidden></p>
-        <label class="label" for="reason">Reason</label>
-        <textarea class="input mb-5" id="reason" name="reason" rows="3" maxlength="500" required></textarea>
-        <div class="flex flex-wrap gap-2">
-          <button class="btn btn-main" id="submit">File leave</button>
-          <button type="button" class="btn" id="stop-edit" hidden>Stop editing</button>
-        </div>
-      </form>
-      <div class="grid gap-6 min-w-0">
-        <section class="sheet">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2>Balance</h2>
-            <label class="flex items-center gap-2 text-sm font-semibold">Year <select id="year" class="input w-auto"></select></label>
-          </div>
-          <div id="balances"></div>
-          <p class="mt-4 text-sm text-muted flex flex-wrap gap-x-4"><span><span class="inline-block size-3 rounded-sm bg-accent align-middle"></span> Used</span><span><span class="inline-block size-3 rounded-sm bg-wait-fill align-middle"></span> Waiting for approval</span></p>
-        </section>
-        <section>
-          <h2 class="mb-3">My requests</h2>
-          <div id="requests" class="grid gap-3"></div>
-          <div id="pager"></div>
-        </section>
+
+        <h1>My Leave</h1>
+        <p>
+          Welcome to your leave management workspace.
+          View your credits, submit applications, and track approvals.
+        </p>
       </div>
+
+      <div class="leave-welcome-decoration" aria-hidden="true">
+        <div class="welcome-icon">LC</div>
+        <span>PEOPLE FIRST. ALWAYS.</span>
+      </div>
+    </header>
+
+    <!-- NOTIFICATIONS -->
+    <p id="notice" role="status" class="notice mb-4" hidden></p>
+
+    <!-- MAIN DASHBOARD -->
+    <div class="leave-dashboard-grid">
+
+      <!-- LEFT COLUMN -->
+      <div class="leave-content-column">
+
+        <!-- LEAVE APPLICATION -->
+        <section class="leave-form-panel">
+
+          <div class="leave-section-heading">
+            <div class="leave-heading-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 5v14M5 12h14" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <div>
+              <span class="leave-eyebrow">NEW APPLICATION</span>
+              <h2 id="form-title">File a Leave</h2>
+              <p class="leave-heading-description">
+                Submit a request for time away from work.
+              </p>
+            </div>
+          </div>
+
+          <form id="leave-form" novalidate>
+
+            <p class="notice mb-4" data-error role="alert" hidden></p>
+
+            <div class="leave-field">
+              <label class="label" for="type">Leave Category</label>
+              <select
+                class="input"
+                id="type"
+                name="leave_type_id"
+                aria-describedby="type-rule">
+              </select>
+              <p id="type-rule" class="text-sm text-muted mt-1 mb-4"></p>
+            </div>
+
+            <div class="leave-date-grid">
+              <div class="leave-field">
+                <label class="label" for="start">Start Date</label>
+                <input
+                  class="input"
+                  type="date"
+                  id="start"
+                  name="start_date"
+                  required>
+              </div>
+
+              <div class="leave-field">
+                <label class="label" for="end">End Date</label>
+                <input
+                  class="input"
+                  type="date"
+                  id="end"
+                  name="end_date"
+                  required>
+              </div>
+            </div>
+
+            <p
+              id="preview"
+              class="notice mb-4 text-sm"
+              aria-live="polite"
+              hidden>
+            </p>
+
+            <div class="leave-field">
+              <label class="label" for="reason">Reason for Leave</label>
+              <textarea
+                class="input"
+                id="reason"
+                name="reason"
+                rows="4"
+                maxlength="500"
+                required
+                placeholder="Provide a brief explanation for your leave request..."></textarea>
+              <span class="leave-field-hint">
+                Maximum of 500 characters.
+              </span>
+            </div>
+
+            <div class="leave-form-actions">
+              <button
+                class="btn btn-main leave-submit"
+                id="submit"
+                type="submit">
+                Submit Leave Request
+              </button>
+
+              <button
+                type="button"
+                class="btn"
+                id="stop-edit"
+                hidden>
+                Cancel Editing
+              </button>
+            </div>
+
+            <div class="leave-form-security">
+              <span aria-hidden="true">✓</span>
+              Your application will be submitted securely.
+            </div>
+
+          </form>
+        </section>
+
+        <!-- REQUEST HISTORY -->
+        <section class="leave-requests-section">
+
+          <div class="leave-panel-heading">
+            <div>
+              <span class="leave-eyebrow">YOUR RECORDS</span>
+              <h2>Leave History</h2>
+              <p>Track the progress of your submitted applications.</p>
+            </div>
+          </div>
+
+          <div id="requests" class="leave-requests-list"></div>
+
+          <div id="pager" class="leave-pager"></div>
+
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <aside class="leave-content-column leave-sidebar-column">
+
+        <!-- LEAVE BALANCE -->
+        <section class="leave-balance-panel">
+
+          <div class="leave-panel-heading">
+            <div>
+              <span class="leave-eyebrow">TIME OFF OVERVIEW</span>
+              <h2>Leave Credits</h2>
+              <p>Your available leave entitlement.</p>
+            </div>
+
+            <label class="leave-year-select">
+              <span>Year</span>
+              <select id="year" class="input w-auto"></select>
+            </label>
+          </div>
+
+          <div id="balances" class="leave-balances"></div>
+
+          <div class="leave-legend">
+            <span><i class="legend-used"></i> Used</span>
+            <span><i class="legend-pending"></i> Pending</span>
+          </div>
+
+        </section>
+
+        <!-- INFORMATION PANEL -->
+        <section class="leave-info-panel">
+          <div class="leave-info-icon" aria-hidden="true">i</div>
+          <div>
+            <h3>Need assistance?</h3>
+            <p>
+              For questions about your leave credits or application,
+              contact your Human Resources department.
+            </p>
+          </div>
+        </section>
+
+      </aside>
+
     </div>
+
+    <!-- FOOTER -->
+    <footer class="leave-footer">
+      <div>
+        <strong>LIBAN CORPORATION</strong>
+        <span>Better Workplaces, Smarter Leave Management.</span>
+      </div>
+      <span class="leave-footer-copy">
+        Employee Leave Management Portal
+      </span>
+    </footer>
+
   </main>
+
 </body>
 </html>
