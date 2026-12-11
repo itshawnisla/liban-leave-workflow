@@ -315,6 +315,6 @@ No other AI tool was used. Claude Code also drafted the two test files added by 
 
 | Name | GitHub username | Role |
 |---|---|---|
-| _add full name_ | [itshawnisla](https://github.com/itshawnisla) | Backend, pages, database and sample data, deployment and documentation; reviewed and tested the AI-written code; merged the pull requests |
+| Shawn Isla M. Dela Cruz | [itshawnisla](https://github.com/itshawnisla) | Backend, pages, database and sample data, deployment and documentation; reviewed and tested the AI-written code; merged the pull requests |
 | Jericho Lao | [yura0143](https://github.com/yura0143) | Tests for the custom error classes and the error handler (`tests/errors.test.js`); reviewed the validation tests |
 | Jean Toney Cantor | [cantorjeantoney-code](https://github.com/cantorjeantoney-code) | Tests for input validation (`tests/validate.test.js`); reviewed the error tests |
