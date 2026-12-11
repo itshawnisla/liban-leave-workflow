@@ -2,142 +2,174 @@
 > liban-leave-workflow@1.0.0 test
 > jest --verbose
 
-PASS tests/pages.test.js (7.579 s)
-  √ the page / opens (105 ms)
-  √ the page /dashboard opens (21 ms)
-  √ the page /approvals opens (14 ms)
-  √ the page /calendar opens (21 ms)
-  √ the page /reports opens (16 ms)
-  √ the page /users opens (15 ms)
-  √ the page /compare opens (12 ms)
-  √ the page /architecture opens (17 ms)
-  √ an unknown page gets the 404 page (18 ms)
-  √ /server.js is not served (14 ms)
-  √ /data/liban.db is not served (14 ms)
-  √ /ai-slop/dashboard.html is not served (13 ms)
-  √ /.env is not served (11 ms)
+PASS tests/users.test.js
+  √ only HR can open the user list (295 ms)
+  √ HR creates, finds, edits and deletes a user (477 ms)
+  √ creating refuses an unknown role (42 ms)
+  √ creating refuses a used email (188 ms)
+  √ creating refuses a missing password (37 ms)
+  √ HR cannot lock themselves out (63 ms)
+  √ a deactivated person is logged out and cannot log in (77 ms)
+  √ a person with leave records cannot be deleted (66 ms)
+  √ waiting requests move to HR when the department loses its head (102 ms)
+  √ HR sets credits for one person and year (118 ms)
 
-PASS tests/users.test.js (8.605 s)
-  √ only HR can open the user list (310 ms)
-  √ HR creates, finds, edits and deletes a user (371 ms)
-  √ creating refuses an unknown role (38 ms)
-  √ creating refuses a used email (177 ms)
-  √ creating refuses a missing password (40 ms)
-  √ HR cannot lock themselves out (47 ms)
-  √ a deactivated person is logged out and cannot log in (68 ms)
-  √ a person with leave records cannot be deleted (68 ms)
-  √ waiting requests move to HR when the department loses its head (124 ms)
-  √ HR sets credits for one person and year (125 ms)
+PASS tests/auth.test.js
+  √ a new person registers, is logged in, and can log in again (646 ms)
+  √ nobody can register as HR (173 ms)
+  √ registration refuses a short password (32 ms)
+  √ registration refuses a bad email (27 ms)
+  √ registration refuses no name (25 ms)
+  √ registration refuses an unknown department (26 ms)
+  √ registration refuses a used email in capital letters (190 ms)
+  √ a wrong password and an unknown email get the same answer (199 ms)
+  √ the session cookie is hidden from scripts and stops working after logout (58 ms)
+  √ an expired session is refused (42 ms)
+  √ too many failed logins are blocked (57 ms)
+  √ bad JSON and unknown endpoints get a JSON error (51 ms)
 
-PASS tests/leaves.test.js (9.173 s)
+PASS tests/leaves.test.js
   filing
-    √ a request starts at the department head and reserves the days (295 ms)
-    √ weekends and the holiday from the API are not charged (50 ms)
-    √ filing still works when the holiday API is down (37 ms)
-    √ a head's own leave goes straight to HR, and so does one from an office without a head (69 ms)
-    √ refuses an end before the start (37 ms)
-    √ refuses a date that does not exist (41 ms)
-    √ refuses an empty reason (29 ms)
-    √ refuses an unknown leave type (31 ms)
-    √ refuses short notice (35 ms)
-    √ refuses only a weekend (36 ms)
-    √ refuses more days than the balance (36 ms)
-    √ refuses dates that overlap, but only for the same person (95 ms)
-    √ two clicks at the same time save only one request (39 ms)
-    √ needs a login (20 ms)
+    √ a request starts at the department head and reserves the days (272 ms)
+    √ weekends and the holiday from the API are not charged (43 ms)
+    √ filing still works when the holiday API is down (36 ms)
+    √ a head's own leave goes straight to HR, and so does one from an office without a head (138 ms)
+    √ refuses an end before the start (97 ms)
+    √ refuses a date that does not exist (36 ms)
+    √ refuses an empty reason (31 ms)
+    √ refuses an unknown leave type (32 ms)
+    √ refuses short notice (34 ms)
+    √ refuses only a weekend (28 ms)
+    √ refuses more days than the balance (33 ms)
+    √ refuses dates that overlap, but only for the same person (89 ms)
+    √ two clicks at the same time save only one request (42 ms)
+    √ needs a login (22 ms)
   approval chain
-    √ head then HR: the days become used (109 ms)
-    √ a rejection needs a reason and gives the days back (75 ms)
-    √ other departments, employees and the owner cannot decide (120 ms)
-    √ cannot approve when HR lowered the credits after filing (127 ms)
-    √ each approver sees only their own queue (201 ms)
+    √ head then HR: the days become used (115 ms)
+    √ a rejection needs a reason and gives the days back (80 ms)
+    √ other departments, employees and the owner cannot decide (123 ms)
+    √ cannot approve when HR lowered the credits after filing (90 ms)
+    √ each approver sees only their own queue (164 ms)
   editing, deleting and cancelling
-    √ editing does not count the old days against the balance (59 ms)
-    √ the owner can delete before anyone signs, not after (131 ms)
-    √ an approved leave can be cancelled before it starts, not once it started (78 ms)
-    √ only the owner, their head and HR can open a request (192 ms)
+    √ editing does not count the old days against the balance (64 ms)
+    √ the owner can delete before anyone signs, not after (170 ms)
+    √ an approved leave can be cancelled before it starts, not once it started (82 ms)
+    √ only the owner, their head and HR can open a request (153 ms)
 
-PASS tests/records.test.js
-  √ working-days previews the charge before filing (55 ms)
-  √ sample data made on 2026-12-01 has 20+ users per role and valid records (228 ms)
-  √ sample data made on 2027-01-02 has 20+ users per role and valid records (218 ms)
-  √ sample data made on 2026-06-15 has 20+ users per role and valid records (207 ms)
-  calendar
-    √ shows approved leaves that touch the month, with holidays (203 ms)
-    √ employees see their own office only, without the type or the reason (87 ms)
-  report
-    √ adds up usage by person, type and month (63 ms)
-    √ a head cannot ask for another department; employees get no report (86 ms)
-    √ the CSV quotes names and disarms spreadsheet formulas (38 ms)
+PASS tests/pages.test.js
+  √ the page / opens (33 ms)
+  √ the page /dashboard opens (14 ms)
+  √ the page /approvals opens (30 ms)
+  √ the page /calendar opens (12 ms)
+  √ the page /reports opens (15 ms)
+  √ the page /users opens (13 ms)
+  √ the page /compare opens (12 ms)
+  √ the page /architecture opens (15 ms)
+  √ an unknown page gets the 404 page (18 ms)
+  √ /server.js is not served (18 ms)
+  √ /data/liban.db is not served (15 ms)
+  √ /ai-slop/dashboard.html is not served (9 ms)
+  √ /.env is not served (20 ms)
+
+PASS tests/holidays.test.js
+  √ asks the API once, then reads the cache (11 ms)
+  √ asks again after 30 days, and keeps the old list when that fails (4 ms)
+  √ uses the built-in list when the network is down (4 ms)
+  √ uses the built-in list when the request times out (6 ms)
+  √ uses the built-in list when the API answers 500 (5 ms)
+  √ uses the built-in list when the answer is not a list (5 ms)
+  √ waits one minute before it tries a failed API again (6 ms)
+  √ ignores days that are not national public holidays (5 ms)
 
 PASS tests/dates.test.js
-  √ todayInManila is already the next day when it is 5 PM in UTC (68 ms)
   isValidDate
-    √ accepts 2026-12-08 (3 ms)
+    √ accepts 2026-12-08 (2 ms)
     √ accepts 2028-02-29 (1 ms)
     √ rejects 2026-02-30 (1 ms)
-    √ rejects 2027-02-29 (1 ms)
-    √ rejects 2026-13-01 (7 ms)
-    √ rejects 12/08/2026
+    √ rejects 2027-02-29
+    √ rejects 2026-13-01
+    √ rejects 12/08/2026 (1 ms)
     √ rejects 2026-1-5 (1 ms)
     √ rejects 
-    √ rejects null (1 ms)
-    √ rejects undefined (1 ms)
-    √ rejects 20261208 (4 ms)
+    √ rejects null
+    √ rejects undefined (2 ms)
+    √ rejects 20261208 (1 ms)
   addDays and daysBetween
-    √ cross the end of a month, a leap day and a year (2 ms)
-    √ count forward, backward and zero (2 ms)
+    √ cross the end of a month, a leap day and a year (1 ms)
+    √ count forward, backward and zero (1 ms)
   countWorkingDays
     √ counts both the first and the last day (1 ms)
-    √ skips weekends (2 ms)
-    √ skips holidays, and does not subtract a weekend holiday twice (1 ms)
-    √ gives zero for a weekend (1 ms)
+    √ skips weekends (1 ms)
+    √ skips holidays, and does not subtract a weekend holiday twice
+    √ gives zero for a weekend
+  √ todayInManila is already the next day when it is 5 PM in UTC (49 ms)
+
+PASS tests/validate.test.js
+  text
+    √ trims spaces (1 ms)
+    √ refuses an empty value (16 ms)
+    √ refuses a value that is too long (10 ms)
+  email
+    √ makes it lowercase (1 ms)
+    √ refuses an address without @ (1 ms)
+  password
+    √ accepts exactly 8 characters
+    √ refuses 7 characters (1 ms)
+    √ refuses more than 72 bytes (2 ms)
+  integer and id
+    √ accepts a number written as text (1 ms)
+    √ refuses a decimal (1 ms)
+    √ refuses an id of zero (2 ms)
+  paging
+    √ uses page 1 and 20 items when nothing is given (1 ms)
+    √ page 3 with 10 items skips 20 (1 ms)
 
 PASS tests/leaveRules.test.js
   checkDates
-    √ vacation leave needs 5 days of notice (20 ms)
-    √ vacation leave cannot start in the past (2 ms)
-    √ sick leave can be filed up to 30 days late (4 ms)
+    √ vacation leave needs 5 days of notice (17 ms)
+    √ vacation leave cannot start in the past (9 ms)
+    √ sick leave can be filed up to 30 days late (3 ms)
     √ the end cannot be before the start (2 ms)
-    √ a request cannot cross into another year or go beyond next year (13 ms)
+    √ a request cannot cross into another year or go beyond next year (4 ms)
   balance
-    √ pending days are already reserved (1 ms)
-    √ using exactly the last day is allowed, one more is not (11 ms)
+    √ pending days are already reserved
+    √ using exactly the last day is allowed, one more is not (1 ms)
   approval chain
-    √ the department head signs first, then HR (2 ms)
-    √ a rejection at any step ends the request (1 ms)
-    √ nobody can skip a step or sign for another department (3 ms)
+    √ the department head signs first, then HR (1 ms)
+    √ a rejection at any step ends the request
+    √ nobody can skip a step or sign for another department (4 ms)
     √ nobody signs their own request (2 ms)
-    √ a request that is approved is closed (3 ms)
-    √ a request that is rejected is closed (1 ms)
-    √ a request that is cancelled is closed (2 ms)
+    √ a request that is approved is closed (2 ms)
+    √ a request that is rejected is closed (2 ms)
+    √ a request that is cancelled is closed (1 ms)
 
-PASS tests/holidays.test.js
-  √ asks the API once, then reads the cache (10 ms)
-  √ asks again after 30 days, and keeps the old list when that fails (10 ms)
-  √ uses the built-in list when the network is down (7 ms)
-  √ uses the built-in list when the request times out (8 ms)
-  √ uses the built-in list when the API answers 500 (8 ms)
-  √ uses the built-in list when the answer is not a list (8 ms)
-  √ waits one minute before it tries a failed API again (7 ms)
-  √ ignores days that are not national public holidays (27 ms)
+PASS tests/errors.test.js
+  custom error classes
+    √ [Function ValidationError] has status 400 and is an AppError (2 ms)
+    √ [Function UnauthorizedError] has status 401 and is an AppError (1 ms)
+    √ [Function ForbiddenError] has status 403 and is an AppError (1 ms)
+    √ [Function NotFoundError] has status 404 and is an AppError (1 ms)
+    √ [Function ConflictError] has status 409 and is an AppError
+    √ UnauthorizedError has a default message
+  errorHandler
+    √ turns an AppError into its status and { error } (1 ms)
+    √ hides the details of an unexpected error behind a 500 (1 ms)
 
-PASS tests/auth.test.js
-  √ a new person registers, is logged in, and can log in again (478 ms)
-  √ nobody can register as HR (209 ms)
-  √ registration refuses a short password (18 ms)
-  √ registration refuses a bad email (17 ms)
-  √ registration refuses no name (32 ms)
-  √ registration refuses an unknown department (26 ms)
-  √ registration refuses a used email in capital letters (131 ms)
-  √ a wrong password and an unknown email get the same answer (153 ms)
-  √ the session cookie is hidden from scripts and stops working after logout (43 ms)
-  √ an expired session is refused (27 ms)
-  √ too many failed logins are blocked (46 ms)
-  √ bad JSON and unknown endpoints get a JSON error (39 ms)
+PASS tests/records.test.js
+  calendar
+    √ shows approved leaves that touch the month, with holidays (119 ms)
+    √ employees see their own office only, without the type or the reason (63 ms)
+  report
+    √ adds up usage by person, type and month (42 ms)
+    √ a head cannot ask for another department; employees get no report (84 ms)
+    √ the CSV quotes names and disarms spreadsheet formulas (38 ms)
+  √ working-days previews the charge before filing (49 ms)
+  √ sample data made on 2026-12-01 has 20+ users per role and valid records (185 ms)
+  √ sample data made on 2027-01-02 has 20+ users per role and valid records (183 ms)
+  √ sample data made on 2026-06-15 has 20+ users per role and valid records (130 ms)
 
-Test Suites: 8 passed, 8 total
-Tests:       107 passed, 107 total
+Test Suites: 10 passed, 10 total
+Tests:       128 passed, 128 total
 Snapshots:   0 total
-Time:        14.539 s
+Time:        6.436 s
 Ran all test suites.
