@@ -37,7 +37,10 @@ function setup(options = {}) {
   }
   const typeIds = Object.fromEntries(db.prepare('SELECT code, id FROM leave_types').all().map((t) => [t.code, t.id]));
   const fetchImpl = options.fetchImpl ?? fakeHolidayFetch();
-  const app = createApp({ db, today: () => TODAY, fetchImpl, loginLimit: options.loginLimit ?? 1000 });
+  const sendMail = options.sendMail ?? null; // null: Gmail is not set up
+  const app = createApp({
+    db, today: () => TODAY, fetchImpl, loginLimit: options.loginLimit ?? 1000, sendMail, appUrl: 'https://liban.test', feedSecret: 'test-secret',
+  });
 
   /** Returns a client that stays logged in as that person. */
   async function as(name) {

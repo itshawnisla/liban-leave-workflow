@@ -1,5 +1,6 @@
 import {
-  $, api, attempt, dayCount, drawPager, el, emptyState, fillSelect, longDate, notify, onSubmit, requestCard, startPage,
+  $, api, attempt, dayCount, drawPager, el, emptyState, fillSelect, googleCalendarButton, longDate, notify, onSubmit,
+  requestCard, startPage,
 } from './common.js';
 
 const PAGE_SIZE = 5;
@@ -97,7 +98,7 @@ async function loadBalances() {
 }
 
 function actionsFor(request) {
-  const actions = [];
+  const actions = [googleCalendarButton(request)].filter(Boolean);
   const run = (question, action, message) => () => {
     if (!confirm(question)) return;
     attempt(async () => {

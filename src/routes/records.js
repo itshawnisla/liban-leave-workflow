@@ -2,9 +2,10 @@
 const { Router } = require('express');
 const v = require('../lib/validate');
 const { requireLogin, requireRole } = require('../middleware/auth');
-const { ValidationError } = require('../errors');
+const { ValidationError, NotFoundError } = require('../errors');
+const gcal = require('../lib/googleCalendar');
 
-function recordRoutes({ db, leaves, balances, reports, holidays, today }) {
+function recordRoutes({ db, leaves, balances, reports, holidays, today, users, calendarSecret }) {
   const router = Router();
   const thisYear = () => Number(today().slice(0, 4));
 
@@ -46,6 +47,34 @@ function recordRoutes({ db, leaves, balances, reports, holidays, today }) {
     v.date(`${month}-01`, 'Month');
     v.year(month.slice(0, 4));
     res.json(await leaves.calendar(req.user, month));
+  });
+
+  // The private address Google Calendar subscribes to. It works without the session cookie,
+  // because Google's servers fetch it; the token in the address takes the place of the login.
+  router.get('/calendar/subscription', requireLogin, (req, res) => {
+    const token = gcal.feedToken(calendarSecret, req.user);
+    const feedUrl = `${req.protocol}://${req.get('host')}/api/calendar/feed/${req.user.id}/${token}.ics`;
+    res.json({ feed_url: feedUrl, google_url: gcal.subscribeUrl(feedUrl) });
+  });
+
+  router.get('/calendar/feed/:userId/:file', async (req, res) => {
+    const match = /^([a-f0-9]{32})\.ics$/.exec(req.params.file);
+    let viewer = null;
+    try {
+      viewer = users.get(v.id(req.params.userId));
+    } catch {
+      viewer = null;
+    }
+    if (!match || !viewer || !viewer.active || !gcal.sameToken(match[1], gcal.feedToken(calendarSecret, viewer))) {
+      throw new NotFoundError('Calendar feed not found.');
+    }
+    // From three months back to a year ahead: enough for planning, small enough to load fast.
+    const now = new Date(`${today()}T00:00:00Z`);
+    const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 3, 1)).toISOString().slice(0, 10);
+    const last = new Date(Date.UTC(now.getUTCFullYear() + 1, now.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+    const events = await leaves.feedEvents(viewer, { first, last });
+    const name = viewer.role === 'hr' ? 'Liban leaves (all offices)' : `Liban leaves (${viewer.department})`;
+    res.type('text/calendar; charset=utf-8').set('Cache-Control', 'private, max-age=900').send(gcal.toIcs({ name, events }));
   });
 
   // A head always gets their own department, whatever the query says.
