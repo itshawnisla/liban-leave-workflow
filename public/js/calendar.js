@@ -1,6 +1,7 @@
-// Leave calendar with the views and habits of Google Calendar: Month, Week and Schedule,
-// Today and arrow buttons, the same keyboard shortcuts, event details with
-// "Add to Google Calendar", and a feed that Google Calendar can subscribe to.
+// Leave calendar laid out and used like Google Calendar: top bar with Today and arrows,
+// Month, Week and Schedule views, a side panel with Create, a mini calendar and the
+// calendar list, the same keyboard shortcuts, event cards with "Add to Google Calendar",
+// and a feed that Google Calendar can subscribe to.
 import {
   $, api, attempt, el, emptyState, monthName, notify, openDialog, startPage,
 } from './common.js';
@@ -8,13 +9,13 @@ import {
 const grid = $('#grid');
 const title = $('#month-title');
 const viewTitle = $('#view-title');
-const scopeNote = $('#scope-note');
-const agenda = $('#agenda');
 const notice = $('#notice');
 const dialog = $('#event-dialog');
+const mini = $('#mini');
 
 const VIEWS = { month: 'Monthly Schedule', week: 'Weekly Schedule', schedule: 'Schedule' };
-const STORAGE_KEY = 'liban.calendar.view';
+const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']; // Google starts on Sunday here
+const STORAGE = { view: 'liban.calendar.view', leaves: 'liban.calendar.leaves', holidays: 'liban.calendar.holidays' };
 
 const pad = (value) => String(value).padStart(2, '0');
 const iso = (date) => `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
@@ -25,15 +26,21 @@ const addDays = (date, days) => {
   return next;
 };
 const monthOf = (date) => iso(date).slice(0, 7);
-const mondayOf = (date) => addDays(date, -((date.getUTCDay() + 6) % 7));
+const firstOfMonth = (date, shift = 0) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + shift, 1));
+const sundayOf = (date) => addDays(date, -date.getUTCDay());
 const todayUtc = () => {
   const now = new Date();
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 };
 
-let view = ['month', 'week', 'schedule'].includes(localStorage.getItem(STORAGE_KEY))
-  ? localStorage.getItem(STORAGE_KEY) : 'month';
-let focus = todayUtc(); // any day inside the period on screen
+const stored = localStorage.getItem(STORAGE.view);
+let view = ['month', 'week', 'schedule'].includes(stored) ? stored : 'month';
+let focus = todayUtc(); // a day inside the period on screen
+let miniMonth = firstOfMonth(focus);
+const show = {
+  leave: localStorage.getItem(STORAGE.leaves) !== 'off',
+  holiday: localStorage.getItem(STORAGE.holidays) !== 'off',
+};
 const months = new Map(); // 'YYYY-MM' -> answer of /api/calendar, so moving back is instant
 
 function dateLabel(value, options = { month: 'short', day: 'numeric' }) {
@@ -41,8 +48,10 @@ function dateLabel(value, options = { month: 'short', day: 'numeric' }) {
 }
 
 function whenLabel(start, end) {
-  const long = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
-  return start === end ? dateLabel(start, long) : `${dateLabel(start, long)} – ${dateLabel(end, long)}`;
+  const long = { weekday: 'long', month: 'long', day: 'numeric' };
+  return start === end
+    ? `${dateLabel(start, long)} · All day`
+    : `${dateLabel(start, long)} – ${dateLabel(end, { ...long, year: 'numeric' })}`;
 }
 
 async function loadMonths(keys) {
@@ -59,46 +68,36 @@ async function loadMonths(keys) {
   return { leaves: [...leaves.values()], holidays: [...holidays.values()] };
 }
 
-/** First and last day on screen, and the months to ask the server for. */
+function monthsBetween(start, end) {
+  const keys = [];
+  for (let d = firstOfMonth(start); d <= end; d = firstOfMonth(d, 1)) keys.push(monthOf(d));
+  return keys;
+}
+
+/** First and last day on screen, and the title of the top bar. */
 function period() {
   if (view === 'week') {
-    const start = mondayOf(focus);
+    const start = sundayOf(focus);
     const end = addDays(start, 6);
     return { start, end, label: weekLabel(start, end) };
   }
-  const first = new Date(Date.UTC(focus.getUTCFullYear(), focus.getUTCMonth(), 1));
-  const last = new Date(Date.UTC(focus.getUTCFullYear(), focus.getUTCMonth() + 1, 0));
+  const first = firstOfMonth(focus);
+  const last = addDays(firstOfMonth(focus, 1), -1);
   if (view === 'schedule') return { start: first, end: last, label: monthName(monthOf(first)) };
-  const start = mondayOf(first);
-  const end = addDays(mondayOf(last), 6);
-  return { start, end, label: monthName(monthOf(first)) };
+  return { start: sundayOf(first), end: addDays(sundayOf(last), 6), label: monthName(monthOf(first)) };
 }
 
 function weekLabel(start, end) {
   if (monthOf(start) === monthOf(end)) return monthName(monthOf(start));
   const short = (date) => date.toLocaleDateString('en-PH', { timeZone: 'UTC', month: 'short', year: 'numeric' });
-  return `${short(start).split(' ')[0]} – ${short(end)}`;
-}
-
-function monthsBetween(start, end) {
-  const keys = [];
-  for (let d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1)); d <= end;
-    d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
-    keys.push(monthOf(d));
-  }
-  return keys;
-}
-
-function eventsOn(key, data) {
-  return [
-    ...data.holidays.filter((holiday) => holiday.date === key).map(holidayEvent),
-    ...data.leaves.filter((leave) => leave.start_date <= key && leave.end_date >= key).map(leaveEvent),
-  ];
+  const [startMonth, startYear] = short(start).split(' ');
+  const [endMonth, endYear] = short(end).split(' ');
+  return startYear === endYear ? `${startMonth} – ${endMonth} ${endYear}` : `${short(start)} – ${short(end)}`;
 }
 
 const holidayEvent = (holiday) => ({
   kind: 'holiday', title: holiday.name, start: holiday.date, end: holiday.date,
-  detail: 'Philippine public holiday. Not charged to any leave balance.', url: holiday.google_calendar_url,
+  detail: 'Holidays in the Philippines. Not charged to any leave balance.', url: holiday.google_calendar_url,
 });
 
 const leaveEvent = (leave) => ({
@@ -109,6 +108,13 @@ const leaveEvent = (leave) => ({
   detail: `${leave.leave_type || 'On leave'}${leave.department ? ` · ${leave.department}` : ''}. Approved by the department head and HR.`,
   url: leave.google_calendar_url,
 });
+
+function eventsOn(key, data) {
+  return [
+    ...(show.holiday ? data.holidays.filter((h) => h.date === key).map(holidayEvent) : []),
+    ...(show.leave ? data.leaves.filter((l) => l.start_date <= key && l.end_date >= key).map(leaveEvent) : []),
+  ];
+}
 
 function showEvent(event) {
   $('#event-title').textContent = event.title;
@@ -122,22 +128,16 @@ function showEvent(event) {
 function chip(event) {
   return el('button', {
     type: 'button',
-    class: `calendar-event calendar-event-${event.kind}`,
-    title: event.title,
+    class: `gc-chip is-${event.kind}`,
+    title: `${event.title} (${whenLabel(event.start, event.end)})`,
     onclick: () => showEvent(event),
   }, event.title);
 }
 
-function dayNumber(date) {
-  return el('button', {
-    type: 'button',
-    class: 'calendar-day-number',
-    'aria-label': `Open the week of ${dateLabel(iso(date), { month: 'long', day: 'numeric' })}`,
-    onclick: () => {
-      focus = date;
-      setView('week');
-    },
-  }, String(date.getUTCDate()));
+function openDay(date) {
+  focus = date;
+  miniMonth = firstOfMonth(date);
+  setView('week');
 }
 
 const MAX_CHIPS = 3;
@@ -145,52 +145,58 @@ const MAX_CHIPS = 3;
 function renderMonth(data, { start, end }) {
   const today = iso(todayUtc());
   const month = monthOf(focus);
+  const weeks = Math.round((end - start) / 86_400_000 + 1) / 7;
   const fragment = document.createDocumentFragment();
-  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach((name) => {
-    fragment.append(el('div', { class: 'calendar-weekday', role: 'columnheader' }, name));
-  });
+  WEEKDAYS.forEach((name) => fragment.append(el('div', { class: 'gc-weekday', role: 'columnheader' }, name)));
 
   for (let date = start; date <= end; date = addDays(date, 1)) {
     const key = iso(date);
     const events = eventsOn(key, data);
+    const label = date.getUTCDate() === 1 ? dateLabel(key, { month: 'short', day: 'numeric' }) : String(date.getUTCDate());
     const cell = el('div', {
-      class: ['calendar-day-cell', monthOf(date) === month ? '' : 'is-outside', key === today ? 'is-today' : '',
-        events.some((e) => e.kind === 'leave') ? 'has-leave' : '', events.some((e) => e.kind === 'holiday') ? 'has-holiday' : '',
-      ].filter(Boolean).join(' '),
-      role: 'cell',
-    }, dayNumber(date));
+      class: ['gc-cell', monthOf(date) === month ? '' : 'is-outside', key === today ? 'is-today' : ''].filter(Boolean).join(' '),
+      role: 'gridcell',
+    }, el('button', {
+      type: 'button', class: 'gc-date', onclick: () => openDay(date),
+      'aria-label': `Open the week of ${dateLabel(key, { month: 'long', day: 'numeric' })}`,
+    }, label));
     events.slice(0, MAX_CHIPS).forEach((event) => cell.append(chip(event)));
     if (events.length > MAX_CHIPS) {
-      cell.append(el('button', {
-        type: 'button', class: 'calendar-more',
-        onclick: () => {
-          focus = date;
-          setView('week');
-        },
-      }, `${events.length - MAX_CHIPS} more`));
+      cell.append(el('button', { type: 'button', class: 'gc-more', onclick: () => openDay(date) }, `${events.length - MAX_CHIPS} more`));
     }
     fragment.append(cell);
   }
-  grid.className = 'calendar-grid';
+  grid.className = 'gc-month';
+  grid.style.setProperty('--weeks', weeks);
+  grid.setAttribute('role', 'grid');
   grid.replaceChildren(fragment);
+}
+
+function hourLabel(hour) {
+  const shown = hour > 12 ? hour - 12 : hour;
+  return `${shown} ${hour >= 12 ? 'PM' : 'AM'}`;
 }
 
 function renderWeek(data, { start }) {
   const today = iso(todayUtc());
-  const fragment = document.createDocumentFragment();
+  const columns = [];
   for (let i = 0; i < 7; i += 1) {
     const date = addDays(start, i);
     const key = iso(date);
-    const events = eventsOn(key, data);
-    fragment.append(el('div', { class: `calendar-week-day${key === today ? ' is-today' : ''}`, role: 'cell' },
-      el('div', { class: 'calendar-week-head' },
-        el('span', {}, dateLabel(key, { weekday: 'short' }).toUpperCase()),
+    columns.push(el('div', { class: `gc-week-col${key === today ? ' is-today' : ''}`, role: 'gridcell' },
+      el('div', { class: 'gc-week-head' },
+        el('span', {}, WEEKDAYS[date.getUTCDay()]),
         el('strong', {}, String(date.getUTCDate()))),
-      el('div', { class: 'calendar-week-events' },
-        events.length ? events.map(chip) : el('span', { class: 'calendar-week-free' }, 'No leaves'))));
+      el('div', { class: 'gc-week-allday' }, eventsOn(key, data).map(chip)),
+      el('div', { class: 'gc-week-body', 'aria-hidden': 'true' })));
   }
-  grid.className = 'calendar-grid calendar-week-grid';
-  grid.replaceChildren(fragment);
+  const gutter = el('div', { class: 'gc-week-gutter', 'aria-hidden': 'true' },
+    el('div', { class: 'gc-week-zone' }, 'GMT+08'),
+    el('div', { class: 'gc-week-allday-label' }, 'All day'),
+    Array.from({ length: 10 }, (_, i) => el('div', { class: 'gc-hour' }, hourLabel(i + 8))));
+  grid.className = 'gc-week';
+  grid.removeAttribute('role');
+  grid.replaceChildren(gutter, el('div', { class: 'gc-week-cols', role: 'grid' }, columns));
 }
 
 function renderSchedule(data, { start, end }) {
@@ -200,65 +206,65 @@ function renderSchedule(data, { start, end }) {
     const key = iso(date);
     const events = eventsOn(key, data);
     if (!events.length) continue;
-    rows.push(el('div', { class: `calendar-schedule-row${key === today ? ' is-today' : ''}` },
-      el('div', { class: 'calendar-schedule-date' },
+    rows.push(el('div', { class: `gc-agenda-row${key === today ? ' is-today' : ''}` },
+      el('button', { type: 'button', class: 'gc-agenda-date', onclick: () => openDay(date) },
         el('strong', {}, String(date.getUTCDate())),
         el('span', {}, dateLabel(key, { month: 'short', weekday: 'short' }).toUpperCase())),
-      el('div', { class: 'calendar-schedule-events' }, events.map(chip))));
+      el('div', { class: 'gc-agenda-events' }, events.map((event) => el('button', {
+        type: 'button', class: 'gc-agenda-event', onclick: () => showEvent(event),
+      },
+      el('i', { class: `gcal-dot is-${event.kind}`, 'aria-hidden': 'true' }),
+      el('span', { class: 'gc-agenda-time' }, 'All day'),
+      el('span', { class: 'gc-agenda-title' }, event.title))))));
   }
-  grid.className = 'calendar-schedule';
-  grid.replaceChildren(...(rows.length ? rows : [emptyState('Nothing scheduled this month.')]));
+  grid.className = 'gc-agenda';
+  grid.removeAttribute('role');
+  grid.replaceChildren(...(rows.length ? rows : [emptyState('Nothing planned for this month.')]));
 }
 
-function renderAgenda(data) {
-  const entries = [
-    ...data.holidays.map(holidayEvent),
-    ...data.leaves.map(leaveEvent),
-  ].sort((a, b) => a.start.localeCompare(b.start));
-
-  if (!entries.length) {
-    agenda.replaceChildren(emptyState('No approved leaves or holidays in this period.'));
-    return;
+function renderMini() {
+  const today = iso(todayUtc());
+  const range = period();
+  $('#mini-title').textContent = monthName(monthOf(miniMonth));
+  const start = sundayOf(miniMonth);
+  const cells = WEEKDAYS.map((name) => el('span', { class: 'gc-mini-day', 'aria-hidden': 'true' }, name[0]));
+  for (let i = 0; i < 42; i += 1) {
+    const date = addDays(start, i);
+    const key = iso(date);
+    const inWeek = view === 'week' && date >= range.start && date <= range.end;
+    cells.push(el('button', {
+      type: 'button',
+      class: ['gc-mini-date', monthOf(date) === monthOf(miniMonth) ? '' : 'is-outside', key === today ? 'is-today' : '',
+        inWeek || (view !== 'week' && key === iso(focus)) ? 'is-selected' : ''].filter(Boolean).join(' '),
+      'aria-label': dateLabel(key, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
+      onclick: () => {
+        focus = date;
+        miniMonth = firstOfMonth(date);
+        attempt(render);
+      },
+    }, String(date.getUTCDate())));
   }
-  agenda.replaceChildren(el('div', { class: 'calendar-agenda-list' },
-    entries.map((entry) => el('article', { class: `calendar-agenda-item is-${entry.kind}` },
-      el('div', { class: 'calendar-agenda-date' },
-        el('strong', {}, dateLabel(entry.start, { day: '2-digit' })),
-        el('span', {}, dateLabel(entry.start, { month: 'short' }))),
-      el('div', { class: 'calendar-agenda-details' },
-        el('strong', {}, entry.title),
-        el('span', {}, entry.start === entry.end ? dateLabel(entry.start) : `${dateLabel(entry.start)} – ${dateLabel(entry.end)}`)),
-      el('a', {
-        class: 'gcal-mini', href: entry.url, target: '_blank', rel: 'noopener',
-        'aria-label': `Add ${entry.title} to Google Calendar`, title: 'Add to Google Calendar',
-      }, '+ Google')))));
+  mini.replaceChildren(...cells);
 }
 
 async function render() {
   const range = period();
   title.textContent = range.label;
   viewTitle.textContent = VIEWS[view];
-  $('#agenda-title').textContent = view === 'week' ? 'Away This Week' : 'Away This Month';
-  scopeNote.textContent = 'Approved employee leaves and official holidays';
   document.querySelectorAll('[data-view]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.view === view));
   });
+  renderMini();
   grid.setAttribute('aria-busy', 'true');
   try {
     const data = await loadMonths(monthsBetween(range.start, range.end));
     if (view === 'week') renderWeek(data, range);
     else if (view === 'schedule') renderSchedule(data, range);
     else renderMonth(data, range);
-    const inRange = {
-      holidays: data.holidays.filter((h) => h.date >= iso(range.start) && h.date <= iso(range.end)),
-      leaves: data.leaves.filter((l) => l.start_date <= iso(range.end) && l.end_date >= iso(range.start)),
-    };
-    renderAgenda(view === 'month' ? { holidays: inRange.holidays.filter((h) => h.date.startsWith(monthOf(focus))), leaves: inRange.leaves } : inRange);
     notice.hidden = true;
   } catch (error) {
     notify(error.message, 'bad');
     grid.replaceChildren(emptyState('Calendar could not be loaded. Please refresh.'));
-    agenda.replaceChildren();
   } finally {
     grid.removeAttribute('aria-busy');
   }
@@ -266,27 +272,48 @@ async function render() {
 
 function setView(next) {
   view = next;
-  localStorage.setItem(STORAGE_KEY, view);
+  localStorage.setItem(STORAGE.view, view);
   attempt(render);
 }
 
 function move(step) {
-  focus = view === 'week'
-    ? addDays(focus, 7 * step)
-    : new Date(Date.UTC(focus.getUTCFullYear(), focus.getUTCMonth() + step, 1));
+  focus = view === 'week' ? addDays(focus, 7 * step) : firstOfMonth(focus, step);
+  miniMonth = firstOfMonth(focus);
   attempt(render);
 }
 
 function goToday() {
   focus = todayUtc();
+  miniMonth = firstOfMonth(focus);
   attempt(render);
 }
 
 $('#previous').addEventListener('click', () => move(-1));
 $('#next').addEventListener('click', () => move(1));
 $('#today').addEventListener('click', goToday);
+$('#mini-previous').addEventListener('click', () => {
+  miniMonth = firstOfMonth(miniMonth, -1);
+  renderMini();
+});
+$('#mini-next').addEventListener('click', () => {
+  miniMonth = firstOfMonth(miniMonth, 1);
+  renderMini();
+});
 document.querySelectorAll('[data-view]').forEach((button) => {
   button.addEventListener('click', () => setView(button.dataset.view));
+});
+for (const [id, kind, key] of [['#show-leaves', 'leave', STORAGE.leaves], ['#show-holidays', 'holiday', STORAGE.holidays]]) {
+  const box = $(id);
+  box.checked = show[kind];
+  box.addEventListener('change', () => {
+    show[kind] = box.checked;
+    localStorage.setItem(key, box.checked ? 'on' : 'off');
+    attempt(render);
+  });
+}
+$('#toggle-sidebar').addEventListener('click', (event) => {
+  const hidden = $('.gc-app').classList.toggle('is-collapsed');
+  event.currentTarget.setAttribute('aria-expanded', String(!hidden));
 });
 
 // The same single-key shortcuts as Google Calendar.
