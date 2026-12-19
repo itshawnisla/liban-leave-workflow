@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -10,105 +9,79 @@
   <link rel="stylesheet" href="/css/app.css">
   <script type="module" src="/js/calendar.js"></script>
 </head>
-<body class="liban-calendar-page">
+<body class="liban-calendar-page gc-page">
 
-  <main id="main" class="liban-calendar-main">
+  <main id="main" class="gc-app">
 
-    <section class="calendar-hero">
-      <div class="calendar-hero-copy">
-        <div class="calendar-eyebrow">
-          <span>LIBAN CORPORATION</span>
-          <span>/</span>
-          <span>EMPLOYEE PORTAL</span>
-        </div>
-        <h1>Leave Calendar</h1>
-        <p>View approved employee leaves and upcoming holidays in one place.</p>
+    <!-- Top bar, laid out like Google Calendar -->
+    <div class="gc-topbar">
+      <button type="button" class="gc-icon-button" id="toggle-sidebar" aria-label="Show or hide the side panel" aria-expanded="true" aria-controls="sidebar">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+      </button>
+      <div class="gc-brand" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="36" height="36"><rect x="6" y="8" width="36" height="34" rx="4" fill="#fff" stroke="#1a73e8" stroke-width="3"/><rect x="6" y="8" width="36" height="9" rx="3" fill="#1a73e8"/><text x="24" y="36" text-anchor="middle" font-size="15" font-weight="700" font-family="Arial" fill="#1a73e8" id="gcal-logo-day">31</text></svg>
+        <span>Calendar</span>
       </div>
-
-      <div class="calendar-hero-mark" aria-hidden="true">
-        <span>LC</span>
-        <small>PEOPLE FIRST. ALWAYS.</small>
+      <button class="gc-today" id="today" type="button" title="Today (T)">Today</button>
+      <button class="gc-icon-button" id="previous" type="button" aria-label="Previous" title="Previous (K)">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+      </button>
+      <button class="gc-icon-button" id="next" type="button" aria-label="Next" title="Next (J)">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
+      </button>
+      <h1 id="month-title" class="gc-title" aria-live="polite">Calendar</h1>
+      <div class="gc-views" role="group" aria-label="Calendar view">
+        <button type="button" data-view="month" aria-pressed="true" title="Month (M)">Month</button>
+        <button type="button" data-view="week" aria-pressed="false" title="Week (W)">Week</button>
+        <button type="button" data-view="schedule" aria-pressed="false" title="Schedule (A)">Schedule</button>
       </div>
-    </section>
+    </div>
 
-    <section class="calendar-workspace">
+    <div class="gc-body">
 
-      <div class="calendar-toolbar">
-        <div class="calendar-toolbar-copy">
-          <span class="calendar-section-label">SCHEDULE OVERVIEW</span>
-          <h2 id="month-title" aria-live="polite">Calendar</h2>
-          <p id="scope-note">Approved employee leaves</p>
-        </div>
+      <!-- Side panel: Create, mini calendar, calendar list, Google Calendar -->
+      <aside class="gc-sidebar" id="sidebar" aria-label="Calendar side panel">
+        <a class="gc-create" href="/dashboard#leave-form">
+          <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><path fill="#34A853" d="M16 16v14h4V20z"/><path fill="#4285F4" d="M30 16H20l-4 4h14z"/><path fill="#FBBC05" d="M6 16v4h10l4-4z"/><path fill="#EA4335" d="M20 16V6h-4v14z"/><path fill="none" d="M0 0h36v36H0z"/></svg>
+          <span>Create</span>
+        </a>
 
-        <div class="calendar-controls">
-          <div class="calendar-navigation" aria-label="Calendar navigation">
-            <button class="calendar-today-button" id="today" type="button" title="Today (T)">Today</button>
-            <button class="calendar-nav-button calendar-arrow" id="previous" type="button" aria-label="Previous" title="Previous (K)">
-              <span aria-hidden="true">‹</span>
-            </button>
-            <button class="calendar-nav-button calendar-arrow" id="next" type="button" aria-label="Next" title="Next (J)">
-              <span aria-hidden="true">›</span>
-            </button>
+        <section class="gc-mini" aria-label="Mini calendar">
+          <div class="gc-mini-head">
+            <strong id="mini-title"></strong>
+            <div>
+              <button type="button" class="gc-icon-button gc-small" id="mini-previous" aria-label="Previous month">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+              </button>
+              <button type="button" class="gc-icon-button gc-small" id="mini-next" aria-label="Next month">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
+              </button>
+            </div>
           </div>
+          <div id="mini" class="gc-mini-grid"></div>
+        </section>
 
-          <div class="calendar-views" role="group" aria-label="Calendar view">
-            <button type="button" data-view="month" aria-pressed="true" title="Month (M)">Month</button>
-            <button type="button" data-view="week" aria-pressed="false" title="Week (W)">Week</button>
-            <button type="button" data-view="schedule" aria-pressed="false" title="Schedule (A)">Schedule</button>
-          </div>
-        </div>
-      </div>
+        <section class="gc-calendars" aria-labelledby="my-calendars">
+          <h2 id="my-calendars">My calendars</h2>
+          <label class="gc-check is-leave"><input type="checkbox" id="show-leaves" checked> <span>Approved leaves</span></label>
+          <label class="gc-check is-holiday"><input type="checkbox" id="show-holidays" checked> <span>Holidays in the Philippines</span></label>
+          <p id="scope-note" class="gc-note">Approved employee leaves and official holidays</p>
+        </section>
 
-      <section class="gcal-connect" aria-labelledby="gcal-title">
-        <div class="gcal-connect-logo" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="40" height="40"><rect x="6" y="8" width="36" height="34" rx="5" fill="#fff" stroke="#1a73e8" stroke-width="3"/><rect x="6" y="8" width="36" height="9" rx="4" fill="#1a73e8"/><text x="24" y="36" text-anchor="middle" font-size="16" font-weight="700" font-family="Arial" fill="#1a73e8" id="gcal-logo-day">31</text></svg>
-        </div>
-        <div class="gcal-connect-copy">
-          <h3 id="gcal-title">Google Calendar</h3>
-          <p>Subscribe once and approved leaves and holidays appear in your own Google Calendar, on your phone too. Google refreshes it by itself.</p>
-        </div>
-        <div class="gcal-connect-actions">
+        <section class="gc-connect" aria-labelledby="gcal-title">
+          <h2 id="gcal-title">Google Calendar</h2>
+          <p>Subscribe once and approved leaves and holidays appear in your own Google Calendar, on your phone too.</p>
           <a class="gcal-button" id="gcal-subscribe" href="https://calendar.google.com/" target="_blank" rel="noopener">Add to Google Calendar</a>
           <button class="gcal-button-plain" id="gcal-copy" type="button">Copy calendar link</button>
-        </div>
+        </section>
+      </aside>
+
+      <section class="gc-main" aria-labelledby="view-title">
+        <h2 id="view-title" class="sr-only">Monthly Schedule</h2>
+        <p id="notice" role="status" class="notice mb-4" hidden></p>
+        <div id="grid" class="gc-month"></div>
       </section>
-
-      <p id="notice" role="status" class="notice mb-4" hidden></p>
-
-      <div class="calendar-card">
-        <div class="calendar-card-heading">
-          <div>
-            <h3 id="view-title">Monthly Schedule</h3>
-            <p>Click a leave or holiday to see details or add it to Google Calendar.</p>
-          </div>
-
-          <div class="calendar-legend">
-            <span><i class="legend-leave"></i> Approved leave</span>
-            <span><i class="legend-holiday"></i> Holiday</span>
-            <span><i class="legend-today"></i> Today</span>
-          </div>
-        </div>
-
-        <div class="calendar-grid-wrap">
-          <div id="grid" class="calendar-grid"></div>
-        </div>
-      </div>
-
-      <section class="calendar-agenda-card">
-        <div class="calendar-agenda-heading">
-          <div>
-            <span class="calendar-section-label">MONTHLY ACTIVITIES</span>
-            <h2 id="agenda-title">Away This Month</h2>
-            <p>Upcoming holidays and approved employee leave schedules.</p>
-          </div>
-
-          <div class="calendar-agenda-icon" aria-hidden="true">▤</div>
-        </div>
-
-        <div id="agenda"></div>
-      </section>
-
-    </section>
+    </div>
 
     <dialog id="event-dialog" class="gcal-event-dialog" aria-labelledby="event-title">
       <div class="gcal-event-head">
@@ -125,12 +98,6 @@
         <a class="gcal-button" id="event-google" href="https://calendar.google.com/" target="_blank" rel="noopener">Add to Google Calendar</a>
       </div>
     </dialog>
-
-    <footer class="calendar-page-footer">
-      <strong>LIBAN CORPORATION</strong>
-      <span>Better Workplaces, Smarter Leave Management.</span>
-    </footer>
-
   </main>
 </body>
 </html>
