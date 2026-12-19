@@ -244,10 +244,11 @@ Copy `.env.example` to `.env`. Every variable is optional on localhost.
 **Gmail notices: setup (about 3 minutes)**
 
 1. Sign in to the Gmail account that will send the notices and open https://script.google.com, then **New project**.
-2. Paste [docs/gmail-apps-script.gs](docs/gmail-apps-script.gs). Change `SECRET` to a long random text and save.
-3. **Deploy**, **New deployment**, type **Web app**. Execute as **Me**, who has access **Anyone**. **Deploy**, then allow the Gmail permission.
-4. Copy the web app URL. In Render, open the service, **Environment**, and set `GMAIL_SCRIPT_URL` to the URL and `GMAIL_SCRIPT_SECRET` to the same secret. Save; Render restarts the service.
-5. Register with a real Gmail address, file a leave, approve it as the head and then as HR. The email arrives within seconds.
+2. Paste [docs/gmail-apps-script.gs](docs/gmail-apps-script.gs) and save.
+3. Choose **setup** in the function list and press **Run**. Allow the Gmail permission. The Execution log prints `GMAIL_SCRIPT_SECRET=...`: the script makes this secret itself.
+4. **Deploy**, **New deployment**, type **Web app**. Execute as **Me**, who has access **Anyone**. **Deploy**, and copy the web app URL.
+5. Put the URL in `GMAIL_SCRIPT_URL` and the printed secret in `GMAIL_SCRIPT_SECRET`: in `.env` on your computer, and under **Environment** in Render. Restart the app.
+6. Register with a real Gmail address, file a leave, approve it as the head and then as HR. The email arrives within seconds.
 
 ## 11. Database and sample data
 
