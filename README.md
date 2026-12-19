@@ -13,7 +13,8 @@ Liban is an online leave form that counts working days, checks the leave balance
 - File a leave with a type and dates in one form.
 - Compute working days and balances on the server, never by hand.
 - Send every request through the same chain: department head, then HR.
-- Show approved leaves on a calendar, and balances and usage in a report.
+- Show approved leaves on a calendar that works like Google Calendar and can be added to it, and balances and usage in a report.
+- Tell the employee by Gmail as soon as HR accepts the leave.
 
 **Users:** employees, department heads, HR staff.
 
@@ -25,7 +26,8 @@ Liban is an online leave form that counts working days, checks the leave balance
 | See the days to be charged before filing (weekends and holidays are free) | Everyone |
 | Balance per leave type and year: credits, used, waiting, available | Everyone |
 | Approve or reject with remarks, in order: head, then HR | Heads, HR |
-| Calendar of approved leaves and Philippine holidays | Everyone (own office), HR (all) |
+| Calendar of approved leaves and Philippine holidays, with Google Calendar features (below) | Everyone (own office), HR (all) |
+| Gmail notice to the employee when HR accepts the leave, with an "Add to Google Calendar" button | Employee gets it; HR sees if it was sent |
 | Balance and usage report with CSV download | Heads (own office), HR (all) |
 | Add, edit, deactivate and delete people; set leave credits | HR |
 
@@ -33,6 +35,20 @@ Liban is an online leave form that counts working days, checks the leave balance
 |---|---|
 | ![My leave](docs/screenshots/my-leave.png) | ![Approvals](docs/screenshots/approvals.png) |
 | ![Calendar](docs/screenshots/calendar.png) | ![Reports](docs/screenshots/reports.png) |
+
+**Google Calendar features (revision)**
+
+| Feature | Where |
+|---|---|
+| Month, Week and Schedule views; Today, previous and next buttons | Calendar page |
+| Google Calendar keyboard shortcuts: `T` today, `J`/`N` next, `K`/`P` previous, `M` month, `W` week, `A` schedule | Calendar page |
+| Click a leave or holiday to see its details | Calendar page |
+| **Add to Google Calendar** for one leave or holiday (opens Google Calendar with the event filled in) | Calendar page, approved leaves on My Leave, the Gmail notice |
+| **Subscribe in Google Calendar**: a private feed (`.ics`) of approved leaves and holidays that Google refreshes by itself, also on the phone | Calendar page, "Add to Google Calendar" and "Copy calendar link" |
+
+Colleagues see "On leave" in the feed, as on the calendar page; only the owner, heads and HR see the leave type.
+
+**Gmail notice (revision).** When HR gives the final approval, the employee gets an email from the office Gmail account with the leave type, the dates, the days charged, HR's remarks and an **Add to Google Calendar** button. The head's approval and rejections send nothing. Every notice is saved in the `notifications` table, and the result shows on the request ("Gmail notice sent to ..."). If Gmail fails, the approval still stands and the failure is shown. Sample accounts (`@liban.example`) cannot receive mail, so they are skipped; register with a real Gmail address to try it. Setup: section 10.
 
 **Leave rules**
 
@@ -83,6 +99,8 @@ flowchart TD
   S --> L[Rules: dates.js, leaveRules.js]
   S -->|SQL| D[(SQLite)]
   S -->|HTTPS, 5 s timeout| N[Nager.Date holiday API]
+  S -->|HTTPS, 10 s timeout| G[Gmail through Google Apps Script]
+  F[Google Calendar] -->|reads the .ics feed| R
 ```
 
 ```
@@ -151,14 +169,16 @@ All bodies are JSON. Every error looks like `{ "error": "Reason is required." }`
 | GET | `/api/balances` | My balance | `?year=` | `[{"code":"VL","credits":15,"used":4,"pending":2,"available":9,...}]` | Any |
 | GET | `/api/working-days` | Days that will be charged | `?start=&end=` | `{"days":5,"source":"cache","holidays":[...]}` | Any |
 | GET | `/api/holidays` | Philippine holidays | `?year=` | `{"source":"cache","holidays":[{"date":"2026-12-25","name":"Christmas Day"}]}` | Any |
-| GET | `/api/calendar` | Approved leaves and holidays | `?month=2026-12` | `{"month":"2026-12","holidays":[...],"leaves":[...]}` | Any |
+| GET | `/api/calendar` | Approved leaves and holidays, each with `google_calendar_url` | `?month=2026-12` | `{"month":"2026-12","holidays":[...],"leaves":[...]}` | Any |
+| GET | `/api/calendar/subscription` | My private feed address for Google Calendar | | `{"feed_url":".../feed/1/ab12....ics","google_url":"https://calendar.google.com/calendar/render?cid=webcal..."}` | Any |
+| GET | `/api/calendar/feed/:userId/:token.ics` | iCalendar feed that Google Calendar subscribes to | | `text/calendar` | Public; the token is the key |
 | GET | `/api/leaves` | List requests | `?scope=mine\|to_decide\|all&status=&year=&page=&limit=` | `{"items":[...],"total":40}` | Any; `to_decide` and `all`: head, HR |
 | GET | `/api/leaves/:id` | One request with its signatures | | `{"id":5,"status":"pending_hr","approvals":[...],...}` | Owner, their head, HR |
 | POST | `/api/leaves` | File a leave | `leave_type_id, start_date, end_date, reason` | 201 `{"id":161,"working_days":3,"status":"pending_head",...}` | Any |
 | PUT | `/api/leaves/:id` | Edit before anyone signs | same as POST | the request | Owner |
 | DELETE | `/api/leaves/:id` | Delete before anyone signs | | 204 | Owner |
 | POST | `/api/leaves/:id/cancel` | Cancel; the record stays | | the request | Owner |
-| POST | `/api/leaves/:id/decisions` | Approve or reject | `decision: approved\|rejected, remarks` | 201 the request | Head, HR |
+| POST | `/api/leaves/:id/decisions` | Approve or reject; HR's approval sends the Gmail notice | `decision: approved\|rejected, remarks` | 201 the request, with `email_notice: {"to":"...","status":"sent"}` | Head, HR |
 | GET | `/api/users` | List people | `?search=&role=&page=&limit=` | `{"items":[...],"total":80}` | HR |
 | GET | `/api/users/:id` | One person | | `{"id":7,"full_name":"...",...}` | HR |
 | POST | `/api/users` | Add a person | `full_name, email, password, role, department_id` | 201 the person | HR |
@@ -176,6 +196,11 @@ All bodies are JSON. Every error looks like `{ "error": "Reason is required." }`
 | [Nager.Date](https://date.nager.at) v4, `GET /api/v4/Holidays/PH/{year}` | Philippine public holidays, which are not charged to the leave balance and are shown on the calendar | None |
 
 Version 4 is used because version 3 ends on 31 January 2027. The answer is kept in the database for 30 days. The request stops after 5 seconds. If the API fails, the saved list is used; if there is none, a built-in list of fixed holidays is used and the page says so. Code: `src/services/holidays.js`.
+
+| Google Calendar, `calendar.google.com/calendar/render` | "Add to Google Calendar" links (`action=TEMPLATE`) and feed subscription (`cid=webcal://...`) | None |
+| Gmail, through a Google Apps Script web app ([docs/gmail-apps-script.gs](docs/gmail-apps-script.gs)) | Sends the "leave accepted" email | A shared secret, set in Render |
+
+Gmail is reached through Apps Script over HTTPS because the free Render plan blocks the SMTP ports. Code: `src/services/notifications.js`, `src/lib/googleCalendar.js`.
 
 **Payments:** none. The system does not collect money.
 
@@ -203,7 +228,7 @@ Open http://localhost:3000. The sample data is added on the first start.
 
 ## 10. Environment variables
 
-Copy `.env.example` to `.env`. Every variable is optional on localhost. There are no secret keys.
+Copy `.env.example` to `.env`. Every variable is optional on localhost.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -211,6 +236,18 @@ Copy `.env.example` to `.env`. Every variable is optional on localhost. There ar
 | `NODE_ENV` | `development` | `production` sends the session cookie over HTTPS only |
 | `DATABASE_PATH` | `data/liban.db` | SQLite file |
 | `HOLIDAY_API_URL` | `https://date.nager.at/api/v4/Holidays` | Holiday API |
+| `APP_URL` | Render sets `RENDER_EXTERNAL_URL` | Address used in the links of the email |
+| `CALENDAR_FEED_SECRET` | random on each start; Render generates a fixed one | Keeps Google Calendar subscription links the same after a restart |
+| `GMAIL_SCRIPT_URL` | empty: no email | Web app address of the Apps Script |
+| `GMAIL_SCRIPT_SECRET` | empty | The `SECRET` written in the Apps Script |
+
+**Gmail notices: setup (about 3 minutes)**
+
+1. Sign in to the Gmail account that will send the notices and open https://script.google.com, then **New project**.
+2. Paste [docs/gmail-apps-script.gs](docs/gmail-apps-script.gs). Change `SECRET` to a long random text and save.
+3. **Deploy**, **New deployment**, type **Web app**. Execute as **Me**, who has access **Anyone**. **Deploy**, then allow the Gmail permission.
+4. Copy the web app URL. In Render, open the service, **Environment**, and set `GMAIL_SCRIPT_URL` to the URL and `GMAIL_SCRIPT_SECRET` to the same secret. Save; Render restarts the service.
+5. Register with a real Gmail address, file a leave, approve it as the head and then as HR. The email arrives within seconds.
 
 ## 11. Database and sample data
 
@@ -223,10 +260,11 @@ erDiagram
   users ||--o{ leave_requests : files
   leave_types ||--o{ leave_requests : "is of"
   leave_requests ||--o{ approvals : "is signed in"
+  leave_requests ||--o{ notifications : "is announced in"
   users ||--o{ approvals : signs
 ```
 
-`holidays` and `holiday_fetches` are the cache of the holiday API. The balance is not a column: it is computed from `leave_credits` and `leave_requests` every time, so it cannot go out of date.
+`holidays` and `holiday_fetches` are the cache of the holiday API. The balance is not a column: it is computed from `leave_credits` and `leave_requests` every time, so it cannot go out of date. `notifications` keeps every Gmail notice and whether it was sent.
 
 Seed command: `npm run seed`. All names are made up and all passwords are hashed.
 
@@ -253,7 +291,7 @@ The number of requests and approvals depends on the date of seeding, because the
 npm test
 ```
 
-128 tests, all passing. The full output is in [docs/test-results.txt](docs/test-results.txt).
+143 tests, all passing. The full output is in [docs/test-results.txt](docs/test-results.txt).
 
 | File | Covers |
 |---|---|
@@ -267,6 +305,7 @@ npm test
 | `pages.test.js` | Every page opens; private files are not served |
 | `validate.test.js` | Input checks: text, email, password limits, numbers, IDs, paging |
 | `errors.test.js` | Custom error classes and the one error format of the error handler |
+| `google.test.js` | Google Calendar links and feed (dates, escaping, privacy, tokens); Gmail notice only on HR approval, failures, skipped sample addresses |
 
 ![Test results](docs/screenshots/tests.png)
 
@@ -298,7 +337,7 @@ Open `/compare` in the system. The slop version is in [ai-slop/](ai-slop/) and i
 | Accessibility | Pale text, no labels | Labels, visible focus, announced errors |
 | Responsiveness | Fixed 1100 px width | Works from 375 px, light and dark |
 | Performance | Returns every record at once | Pages of results, indexes, cached holidays |
-| Tests | None | 128, plus 12 that run on both |
+| Tests | None | 143, plus 12 that run on both |
 | Documentation | None | README, architecture page, API table |
 
 Same 12 tests on both versions: AI slop passes 1, engineered passes 12. See [docs/slop-test-results.txt](docs/slop-test-results.txt).
