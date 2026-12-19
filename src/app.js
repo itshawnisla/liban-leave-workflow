@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const path = require('node:path');
 const express = require('express');
 const helmet = require('helmet');
@@ -7,6 +8,7 @@ const { createBalanceService } = require('./services/balances');
 const { createLeaveService } = require('./services/leaves');
 const { createUserService } = require('./services/users');
 const { createReportService } = require('./services/reports');
+const { createGmailSender, createNotificationService } = require('./services/notifications');
 const { loadUser } = require('./middleware/auth');
 const { apiNotFound, errorHandler } = require('./middleware/errors');
 const authRoutes = require('./routes/auth');
@@ -16,14 +18,29 @@ const recordRoutes = require('./routes/records');
 
 const ROOT = path.join(__dirname, '..');
 
-/** Tests pass their own database, date and fetch; server.js uses the real ones. */
-function createApp({ db, today = todayInManila, fetchImpl, holidayUrl, loginLimit }) {
+/**
+ * Tests pass their own database, date, fetch and Gmail sender; server.js uses the real ones.
+ * sendMail: a function, or null for "Gmail is not set up". Left out, it is read from the environment.
+ */
+function createApp({
+  db, today = todayInManila, fetchImpl, holidayUrl, loginLimit, sendMail, appUrl = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL,
+  feedSecret = process.env.CALENDAR_FEED_SECRET,
+}) {
   const holidays = createHolidayService({ db, fetchImpl, baseUrl: holidayUrl });
   const balances = createBalanceService({ db });
-  const leaves = createLeaveService({ db, holidays, balances, today });
+  const send = sendMail !== undefined
+    ? sendMail
+    : createGmailSender({ url: process.env.GMAIL_SCRIPT_URL, secret: process.env.GMAIL_SCRIPT_SECRET });
+  const notifications = createNotificationService({ db, send, appUrl });
+  const leaves = createLeaveService({ db, holidays, balances, today, notifications });
   const users = createUserService({ db });
   const reports = createReportService({ db, balances });
-  const services = { db, today, holidays, balances, leaves, users, reports, loginLimit };
+  // Without a fixed secret the feed address changes on every restart, and subscriptions stop.
+  if (!feedSecret && process.env.NODE_ENV === 'production') {
+    console.warn('CALENDAR_FEED_SECRET is not set: Google Calendar subscriptions stop working after a restart.');
+  }
+  const calendarSecret = feedSecret || crypto.randomBytes(32).toString('hex');
+  const services = { db, today, holidays, balances, leaves, users, reports, loginLimit, calendarSecret };
 
   const app = express();
   app.set('trust proxy', 1); // Render puts one proxy in front of the app

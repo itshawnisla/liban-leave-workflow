@@ -1,6 +1,7 @@
 const { countWorkingDays } = require('../lib/dates');
 const rules = require('../lib/leaveRules');
 const { ValidationError, ForbiddenError, NotFoundError, ConflictError } = require('../errors');
+const gcal = require('../lib/googleCalendar');
 
 const SELECT_REQUEST = `
   SELECT r.*, u.full_name, u.department_id, u.role AS filer_role, d.name AS department,
@@ -10,7 +11,7 @@ const SELECT_REQUEST = `
   JOIN departments d ON d.id = u.department_id
   JOIN leave_types t ON t.id = r.leave_type_id`;
 
-function createLeaveService({ db, holidays, balances, today }) {
+function createLeaveService({ db, holidays, balances, today, notifications }) {
   function find(id) {
     const request = db.prepare(`${SELECT_REQUEST} WHERE r.id = ?`).get(id);
     if (!request) throw new NotFoundError('Leave request not found.');
@@ -36,6 +37,11 @@ function createLeaveService({ db, holidays, balances, today }) {
       can_edit: isOwner && isPending && approvals.length === 0,
       can_cancel: isOwner && (isPending || (request.status === 'approved' && request.start_date > today())),
       can_decide: rules.canDecide(viewer, request),
+      google_calendar_url: request.status === 'approved' ? gcal.leaveEventUrl(request) : null,
+      // The owner and HR may see whether the Gmail notice went out.
+      email_notice: request.status === 'approved' && notifications && (isOwner || viewer.role === 'hr')
+        ? notifications.latestFor(request.id)
+        : null,
     };
   }
 
@@ -178,8 +184,8 @@ function createLeaveService({ db, holidays, balances, today }) {
     return get(user, id);
   }
 
-  function decide(approver, id, { decision, remarks }) {
-    db.transaction(() => {
+  async function decide(approver, id, { decision, remarks }) {
+    const status = db.transaction(() => {
       const request = find(id);
       const step = rules.stepFor(approver, request);
       if (decision === 'rejected' && !remarks) throw new ValidationError('Give a reason when you reject a request.');
@@ -193,8 +199,18 @@ function createLeaveService({ db, holidays, balances, today }) {
       db.prepare(`
         INSERT INTO approvals (request_id, step, approver_id, decision, remarks, decided_on) VALUES (?, ?, ?, ?, ?, ?)
       `).run(id, step, approver.id, decision, remarks, today());
-      db.prepare('UPDATE leave_requests SET status = ? WHERE id = ?').run(rules.nextStatus(step, decision), id);
+      const next = rules.nextStatus(step, decision);
+      db.prepare('UPDATE leave_requests SET status = ? WHERE id = ?').run(next, id);
+      return next;
     })();
+
+    // Only the final approval by HR tells the employee. The approval is already saved,
+    // so a Gmail problem is reported but does not undo it.
+    if (status === 'approved' && notifications) {
+      const request = find(id);
+      const { email } = db.prepare('SELECT email FROM users WHERE id = ?').get(request.user_id);
+      await notifications.leaveApproved({ ...request, email }, { remarks });
+    }
     return get(approver, id);
   }
 
@@ -210,7 +226,7 @@ function createLeaveService({ db, holidays, balances, today }) {
     return {
       month,
       holiday_source: source,
-      holidays: found.filter((h) => h.date.startsWith(month)),
+      holidays: found.filter((h) => h.date.startsWith(month)).map((h) => ({ ...h, google_calendar_url: gcal.holidayEventUrl(h) })),
       leaves: leaves.map((r) => ({
         id: r.id,
         full_name: r.full_name,
@@ -219,11 +235,37 @@ function createLeaveService({ db, holidays, balances, today }) {
         end_date: r.end_date,
         // Colleagues see that someone is away, not that the person is sick.
         leave_type: viewer.role !== 'employee' || r.user_id === viewer.id ? r.leave_type : 'On leave',
-      })),
+      })).map((leave) => ({ ...leave, google_calendar_url: gcal.leaveEventUrl(leave) })),
     };
   }
 
-  return { list, get, workingDays, file, update, remove, cancel, decide, calendar };
+  /** Approved leaves the viewer may see, from `first` to `last`, for the Google Calendar feed. */
+  async function feedEvents(viewer, { first, last }) {
+    const seesAll = viewer.role === 'hr';
+    const rows = db.prepare(`${SELECT_REQUEST}
+      WHERE r.status = 'approved' AND r.start_date <= @last AND r.end_date >= @first
+        AND (@departmentId IS NULL OR u.department_id = @departmentId)
+      ORDER BY r.start_date, u.full_name
+    `).all({ first, last, departmentId: seesAll ? null : viewer.department_id });
+    const leaves = rows.map((r) => {
+      const leave = { ...r, leave_type: viewer.role !== 'employee' || r.user_id === viewer.id ? r.leave_type : 'On leave' };
+      return {
+        uid: `leave-${r.id}@liban`,
+        title: gcal.leaveTitle(leave),
+        start: r.start_date,
+        end: r.end_date,
+        description: gcal.leaveDetails(leave),
+      };
+    });
+    const years = [...new Set([first.slice(0, 4), last.slice(0, 4)])].map(Number);
+    const found = (await Promise.all(years.map((year) => holidays.getHolidays(year)))).flatMap((answer) => answer.holidays);
+    const holidayEvents = found
+      .filter((h) => h.date >= first && h.date <= last)
+      .map((h) => ({ uid: `holiday-${h.date}@liban`, title: h.name, start: h.date, description: 'Philippine public holiday' }));
+    return [...holidayEvents, ...leaves];
+  }
+
+  return { list, get, workingDays, file, update, remove, cancel, decide, calendar, feedEvents };
 }
 
 module.exports = { createLeaveService };

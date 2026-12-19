@@ -76,3 +76,15 @@ CREATE TABLE IF NOT EXISTS holiday_fetches (
   year       INTEGER PRIMARY KEY,
   fetched_at INTEGER NOT NULL
 );
+
+-- Gmail notices sent to employees, so HR can see whether each one went out.
+CREATE TABLE IF NOT EXISTS notifications (
+  id         INTEGER PRIMARY KEY,
+  request_id INTEGER NOT NULL REFERENCES leave_requests(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL,
+  recipient  TEXT NOT NULL,
+  status     TEXT NOT NULL CHECK (status IN ('sent', 'failed', 'skipped', 'not_configured')),
+  detail     TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_request ON notifications(request_id);

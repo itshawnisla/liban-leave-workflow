@@ -45,10 +45,10 @@ function leaveRoutes({ leaves }) {
 
   router.post('/:id/cancel', (req, res) => res.json(leaves.cancel(req.user, v.id(req.params.id))));
 
-  router.post('/:id/decisions', requireRole('head', 'hr'), (req, res) => {
+  router.post('/:id/decisions', requireRole('head', 'hr'), async (req, res) => {
     const decision = v.oneOf(req.body.decision, ['approved', 'rejected'], 'Decision');
     const remarks = v.text(req.body.remarks, 'Remarks', { min: 0, max: 300 });
-    res.status(201).json(leaves.decide(req.user, v.id(req.params.id), { decision, remarks }));
+    res.status(201).json(await leaves.decide(req.user, v.id(req.params.id), { decision, remarks }));
   });
 
   return router;
