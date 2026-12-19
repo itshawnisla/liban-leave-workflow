@@ -583,6 +583,9 @@ export function requestCard(
       )
     ),
 
+    request.email_notice &&
+      el('p', { class: 'gcal-card-note' }, emailNoticeText(request.email_notice)),
+
     actions.length > 0 &&
       el(
         'div',
@@ -590,6 +593,26 @@ export function requestCard(
         actions
       )
   );
+}
+
+/** One line about the Gmail notice sent when HR approved the leave. */
+export function emailNoticeText(notice) {
+  const text = {
+    sent: `Gmail notice sent to ${notice.to}.`,
+    failed: `Gmail notice to ${notice.to} could not be sent: ${notice.detail}`,
+    skipped: `No Gmail notice: ${notice.to} is a sample address.`,
+    not_configured: 'No Gmail notice: Gmail is not set up on this server yet.',
+  };
+  return text[notice.status] ?? '';
+}
+
+/** "Add to Google Calendar" button for an approved leave. */
+export function googleCalendarButton(request) {
+  return request.google_calendar_url
+    ? el('a', {
+      class: 'gcal-button', href: request.google_calendar_url, target: '_blank', rel: 'noopener',
+    }, 'Add to Google Calendar')
+    : null;
 }
 
 // --------------------------------------------------

@@ -1,4 +1,6 @@
-import { $, api, attempt, dateRange, drawPager, el, emptyState, notify, onSubmit, openDialog, requestCard, startPage } from './common.js';
+import {
+  $, api, attempt, dateRange, drawPager, el, emailNoticeText, emptyState, notify, onSubmit, openDialog, requestCard, startPage,
+} from './common.js';
 
 const PAGE_SIZE = 10;
 const dialog = $('#decide');
@@ -50,7 +52,9 @@ onSubmit($('form', dialog), async ({ remarks }) => {
   dialog.close();
   await load();
   const result = { pending_hr: 'approved and sent to HR', approved: 'approved', rejected: 'rejected' }[saved.status];
-  notify(`${request.full_name}'s leave was ${result}.`);
+  const email = saved.email_notice ? ` ${emailNoticeText(saved.email_notice)}` : '';
+  const kind = saved.email_notice?.status === 'failed' ? 'bad' : 'good';
+  notify(`${request.full_name}'s leave was ${result}.${email}`, kind);
 });
 
 for (const filter of [$('#scope'), $('#status')]) {

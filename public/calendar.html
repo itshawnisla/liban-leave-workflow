@@ -40,30 +40,46 @@
           <p id="scope-note">Approved employee leaves</p>
         </div>
 
-        <div class="calendar-navigation" aria-label="Calendar navigation">
-          <button class="calendar-nav-button" id="previous" type="button">
-            <span aria-hidden="true">←</span>
-            Previous
-          </button>
+        <div class="calendar-controls">
+          <div class="calendar-navigation" aria-label="Calendar navigation">
+            <button class="calendar-today-button" id="today" type="button" title="Today (T)">Today</button>
+            <button class="calendar-nav-button calendar-arrow" id="previous" type="button" aria-label="Previous" title="Previous (K)">
+              <span aria-hidden="true">‹</span>
+            </button>
+            <button class="calendar-nav-button calendar-arrow" id="next" type="button" aria-label="Next" title="Next (J)">
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
 
-          <button class="calendar-today-button" id="today" type="button">
-            This month
-          </button>
-
-          <button class="calendar-nav-button" id="next" type="button">
-            Next
-            <span aria-hidden="true">→</span>
-          </button>
+          <div class="calendar-views" role="group" aria-label="Calendar view">
+            <button type="button" data-view="month" aria-pressed="true" title="Month (M)">Month</button>
+            <button type="button" data-view="week" aria-pressed="false" title="Week (W)">Week</button>
+            <button type="button" data-view="schedule" aria-pressed="false" title="Schedule (A)">Schedule</button>
+          </div>
         </div>
       </div>
+
+      <section class="gcal-connect" aria-labelledby="gcal-title">
+        <div class="gcal-connect-logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="40" height="40"><rect x="6" y="8" width="36" height="34" rx="5" fill="#fff" stroke="#1a73e8" stroke-width="3"/><rect x="6" y="8" width="36" height="9" rx="4" fill="#1a73e8"/><text x="24" y="36" text-anchor="middle" font-size="16" font-weight="700" font-family="Arial" fill="#1a73e8" id="gcal-logo-day">31</text></svg>
+        </div>
+        <div class="gcal-connect-copy">
+          <h3 id="gcal-title">Google Calendar</h3>
+          <p>Subscribe once and approved leaves and holidays appear in your own Google Calendar, on your phone too. Google refreshes it by itself.</p>
+        </div>
+        <div class="gcal-connect-actions">
+          <a class="gcal-button" id="gcal-subscribe" href="https://calendar.google.com/" target="_blank" rel="noopener">Add to Google Calendar</a>
+          <button class="gcal-button-plain" id="gcal-copy" type="button">Copy calendar link</button>
+        </div>
+      </section>
 
       <p id="notice" role="status" class="notice mb-4" hidden></p>
 
       <div class="calendar-card">
         <div class="calendar-card-heading">
           <div>
-            <h3>Monthly Schedule</h3>
-            <p>Approved leaves and official holidays</p>
+            <h3 id="view-title">Monthly Schedule</h3>
+            <p>Click a leave or holiday to see details or add it to Google Calendar.</p>
           </div>
 
           <div class="calendar-legend">
@@ -82,7 +98,7 @@
         <div class="calendar-agenda-heading">
           <div>
             <span class="calendar-section-label">MONTHLY ACTIVITIES</span>
-            <h2>Away This Month</h2>
+            <h2 id="agenda-title">Away This Month</h2>
             <p>Upcoming holidays and approved employee leave schedules.</p>
           </div>
 
@@ -93,6 +109,22 @@
       </section>
 
     </section>
+
+    <dialog id="event-dialog" class="gcal-event-dialog" aria-labelledby="event-title">
+      <div class="gcal-event-head">
+        <i id="event-color" aria-hidden="true"></i>
+        <div>
+          <h2 id="event-title"></h2>
+          <p id="event-when"></p>
+        </div>
+        <button type="button" class="gcal-close" data-close aria-label="Close">×</button>
+      </div>
+      <p id="event-detail" class="gcal-event-detail"></p>
+      <p class="notice mb-4" data-error role="alert" hidden></p>
+      <div class="gcal-event-actions">
+        <a class="gcal-button" id="event-google" href="https://calendar.google.com/" target="_blank" rel="noopener">Add to Google Calendar</a>
+      </div>
+    </dialog>
 
     <footer class="calendar-page-footer">
       <strong>LIBAN CORPORATION</strong>
