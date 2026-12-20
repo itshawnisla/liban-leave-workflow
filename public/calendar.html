@@ -15,46 +15,70 @@
 
     <!-- Top bar, laid out like Google Calendar -->
     <div class="gc-topbar">
-      <button type="button" class="gc-icon-button" id="toggle-sidebar" aria-label="Show or hide the side panel" aria-expanded="true" aria-controls="sidebar">
+      <button type="button" class="gc-icon-button" id="toggle-sidebar" aria-label="Main menu" title="Main menu" aria-expanded="true" aria-controls="sidebar">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
       </button>
       <div class="gc-brand" aria-hidden="true">
-        <svg viewBox="0 0 48 48" width="36" height="36"><rect x="6" y="8" width="36" height="34" rx="4" fill="#fff" stroke="#1a73e8" stroke-width="3"/><rect x="6" y="8" width="36" height="9" rx="3" fill="#1a73e8"/><text x="24" y="36" text-anchor="middle" font-size="15" font-weight="700" font-family="Arial" fill="#1a73e8" id="gcal-logo-day">31</text></svg>
+        <svg viewBox="0 0 48 48" width="40" height="40"><rect x="5" y="5" width="38" height="38" rx="7" fill="#fff"/><path d="M12 5h24a7 7 0 0 1 7 7v4H5v-4a7 7 0 0 1 7-7z" fill="#1a73e8"/><rect x="5" y="5" width="38" height="38" rx="7" fill="none" stroke="#1a73e8" stroke-width="2"/><path d="M43 33v3a7 7 0 0 1-7 7h-3z" fill="#1967d2"/><text x="24" y="36" text-anchor="middle" font-size="17" font-weight="500" font-family="Arial" fill="#1a73e8" id="gcal-logo-day">31</text></svg>
         <span>Calendar</span>
       </div>
       <button class="gc-today" id="today" type="button" title="Today (T)">Today</button>
       <button class="gc-icon-button" id="previous" type="button" aria-label="Previous" title="Previous (K)">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
       </button>
       <button class="gc-icon-button" id="next" type="button" aria-label="Next" title="Next (J)">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
       </button>
       <h1 id="month-title" class="gc-title" aria-live="polite">Calendar</h1>
-      <div class="gc-views" role="group" aria-label="Calendar view">
-        <button type="button" data-view="month" aria-pressed="true" title="Month (M)">Month</button>
-        <button type="button" data-view="week" aria-pressed="false" title="Week (W)">Week</button>
-        <button type="button" data-view="schedule" aria-pressed="false" title="Schedule (A)">Schedule</button>
+
+      <div class="gc-search" id="search-box">
+        <button type="button" class="gc-icon-button" id="search-toggle" aria-label="Search" title="Search">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20.49 19 15 13.51A6.5 6.5 0 1 0 13.5 15L19 20.49 20.49 19zM5 9.5a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0z"/></svg>
+        </button>
+        <input type="search" id="search" placeholder="Search a name or leave type" aria-label="Search the calendar" hidden>
       </div>
+
+      <div class="gc-view-menu">
+        <button type="button" class="gc-view-button" id="view-button" aria-haspopup="menu" aria-expanded="false" aria-controls="view-list">
+          <span id="view-name">Week</span>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+        </button>
+        <div class="gc-menu" id="view-list" role="menu" hidden>
+          <button type="button" role="menuitemradio" data-view="day"><span>Day</span><kbd>D</kbd></button>
+          <button type="button" role="menuitemradio" data-view="week"><span>Week</span><kbd>W</kbd></button>
+          <button type="button" role="menuitemradio" data-view="month"><span>Month</span><kbd>M</kbd></button>
+          <button type="button" role="menuitemradio" data-view="schedule"><span>Schedule</span><kbd>A</kbd></button>
+        </div>
+      </div>
+
+      <span class="gc-avatar" id="avatar" aria-hidden="true"></span>
     </div>
 
     <div class="gc-body">
 
-      <!-- Side panel: Create, mini calendar, calendar list, Google Calendar -->
+      <!-- Side panel: Create, mini calendar, my calendars and other calendars -->
       <aside class="gc-sidebar" id="sidebar" aria-label="Calendar side panel">
-        <a class="gc-create" href="/dashboard#leave-form">
-          <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><path fill="#34A853" d="M16 16v14h4V20z"/><path fill="#4285F4" d="M30 16H20l-4 4h14z"/><path fill="#FBBC05" d="M6 16v4h10l4-4z"/><path fill="#EA4335" d="M20 16V6h-4v14z"/><path fill="none" d="M0 0h36v36H0z"/></svg>
-          <span>Create</span>
-        </a>
+        <div class="gc-create-wrap">
+          <button type="button" class="gc-create" id="create" aria-haspopup="menu" aria-expanded="false" aria-controls="create-list">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 13h-7v7h-2v-7H4v-2h7V4h2v7h7v2z"/></svg>
+            <span>Create</span>
+            <svg class="gc-create-caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+          </button>
+          <div class="gc-menu" id="create-list" role="menu" hidden>
+            <button type="button" role="menuitem" data-create="leave"><span>Leave request</span></button>
+            <a role="menuitem" href="/dashboard#leave-form"><span>Full leave form</span></a>
+          </div>
+        </div>
 
         <section class="gc-mini" aria-label="Mini calendar">
           <div class="gc-mini-head">
             <strong id="mini-title"></strong>
             <div>
               <button type="button" class="gc-icon-button gc-small" id="mini-previous" aria-label="Previous month">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
               </button>
               <button type="button" class="gc-icon-button gc-small" id="mini-next" aria-label="Next month">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
               </button>
             </div>
           </div>
@@ -63,9 +87,14 @@
 
         <section class="gc-calendars" aria-labelledby="my-calendars">
           <h2 id="my-calendars">My calendars</h2>
-          <label class="gc-check is-leave"><input type="checkbox" id="show-leaves" checked> <span>Approved leaves</span></label>
-          <label class="gc-check is-holiday"><input type="checkbox" id="show-holidays" checked> <span>Holidays in the Philippines</span></label>
-          <p id="scope-note" class="gc-note">Approved employee leaves and official holidays</p>
+          <label class="gc-check is-mine"><input type="checkbox" data-layer="mine" checked> <span id="my-name">My leaves</span></label>
+          <label class="gc-check is-waiting" id="waiting-row" hidden><input type="checkbox" data-layer="waiting" checked> <span>Waiting for my approval</span></label>
+        </section>
+
+        <section class="gc-calendars" aria-labelledby="other-calendars">
+          <h2 id="other-calendars">Other calendars</h2>
+          <label class="gc-check is-leave"><input type="checkbox" data-layer="others" checked> <span id="others-name">Leaves in my department</span></label>
+          <label class="gc-check is-holiday"><input type="checkbox" data-layer="holiday" checked> <span>Holidays in the Philippines</span></label>
         </section>
 
         <section class="gc-connect" aria-labelledby="gcal-title">
@@ -77,27 +106,97 @@
       </aside>
 
       <section class="gc-main" aria-labelledby="view-title">
-        <h2 id="view-title" class="sr-only">Monthly Schedule</h2>
-        <p id="notice" role="status" class="notice mb-4" hidden></p>
-        <div id="grid" class="gc-month"></div>
+        <h2 id="view-title" class="sr-only">Week</h2>
+        <p id="notice" role="status" class="notice" hidden></p>
+        <div id="grid" class="gc-view"></div>
       </section>
     </div>
 
-    <dialog id="event-dialog" class="gcal-event-dialog" aria-labelledby="event-title">
-      <div class="gcal-event-head">
-        <i id="event-color" aria-hidden="true"></i>
-        <div>
-          <h2 id="event-title"></h2>
-          <p id="event-when"></p>
+    <!-- Quick create card, like Google Calendar's "Add title" card -->
+    <form id="quick" class="gc-card gc-quick" aria-labelledby="quick-heading" hidden novalidate>
+      <div class="gc-card-bar">
+        <span class="gc-grip" aria-hidden="true"></span>
+        <button type="button" class="gc-icon-button gc-small" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <h2 id="quick-heading" class="sr-only">New leave request</h2>
+      <div class="gc-quick-body">
+        <input class="gc-title-input" name="reason" placeholder="Add title (reason for your leave)" aria-label="Reason for your leave" maxlength="500" autocomplete="off" required>
+        <div class="gc-tabs" role="tablist" aria-label="What to create">
+          <button type="button" role="tab" aria-selected="true">Leave request</button>
         </div>
-        <button type="button" class="gcal-close" data-close aria-label="Close">×</button>
+
+        <div class="gc-row">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+          <div class="gc-row-main">
+            <div class="gc-dates">
+              <label><span class="sr-only">Start date</span><input type="date" name="start_date" required></label>
+              <span aria-hidden="true">–</span>
+              <label><span class="sr-only">End date</span><input type="date" name="end_date" required></label>
+            </div>
+            <small id="quick-days">All day · Doesn't repeat</small>
+          </div>
+        </div>
+
+        <div class="gc-row">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+          <div class="gc-row-main">
+            <label class="sr-only" for="quick-type">Leave type</label>
+            <select id="quick-type" name="leave_type_id" required></select>
+          </div>
+        </div>
+
+        <div class="gc-row">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+          <div class="gc-row-main"><span id="quick-route">Goes to your department head, then HR</span></div>
+        </div>
+
+        <div class="gc-row">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg>
+          <div class="gc-row-main">
+            <span class="gc-owner"><span id="quick-owner"></span> <i class="gc-swatch is-mine" aria-hidden="true"></i></span>
+            <small>Busy · Gmail notice when the head and HR approve</small>
+          </div>
+        </div>
+
+        <p class="gc-card-error" data-error role="alert" hidden></p>
       </div>
-      <p id="event-detail" class="gcal-event-detail"></p>
-      <p class="notice mb-4" data-error role="alert" hidden></p>
-      <div class="gcal-event-actions">
-        <a class="gcal-button" id="event-google" href="https://calendar.google.com/" target="_blank" rel="noopener">Add to Google Calendar</a>
+      <div class="gc-card-foot">
+        <a class="gc-text-button" href="/dashboard#leave-form">More options</a>
+        <button type="submit" class="gc-save">Save</button>
       </div>
-    </dialog>
+    </form>
+
+    <!-- Event details card -->
+    <div id="details" class="gc-card gc-details" role="dialog" aria-labelledby="details-title" hidden>
+      <div class="gc-card-bar">
+        <span></span>
+        <button type="button" class="gc-icon-button gc-small" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <div class="gc-details-body">
+        <div class="gc-details-head">
+          <i id="details-color" class="gc-swatch gc-swatch-big" aria-hidden="true"></i>
+          <div>
+            <h2 id="details-title"></h2>
+            <p id="details-when"></p>
+          </div>
+        </div>
+        <div id="details-rows"></div>
+        <div id="details-decide" class="gc-decide" hidden>
+          <label for="details-remarks" class="sr-only">Remarks</label>
+          <input id="details-remarks" placeholder="Remarks (needed when you reject)" maxlength="300" autocomplete="off">
+          <div class="gc-decide-buttons">
+            <button type="button" class="gc-reject" data-decision="rejected">Reject</button>
+            <button type="button" class="gc-save" data-decision="approved">Approve</button>
+          </div>
+        </div>
+        <p class="gc-card-error" data-error role="alert" hidden></p>
+        <div class="gc-card-foot gc-details-foot" id="details-foot"></div>
+      </div>
+    </div>
   </main>
 </body>
 </html>

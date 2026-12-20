@@ -35,27 +35,49 @@ function longDate(iso) {
   });
 }
 
-/** The message an employee gets when HR gives the final approval. */
-function approvedMessage(request, { appUrl, remarks }) {
+const STAGES = {
+  head: {
+    kind: 'head_approved',
+    subject: 'Leave approved by your department head',
+    heading: 'Your department head approved your leave request.',
+    line: 'Your leave request has been approved by your department head. It now goes to HR for the final approval.',
+    remarksLabel: 'Head remarks',
+    color: '#1a73e8',
+  },
+  hr: {
+    kind: 'leave_approved',
+    subject: 'Leave approved',
+    heading: 'Your leave request has been accepted.',
+    line: 'Your leave request has been accepted by HR. It is now final and on the Liban calendar.',
+    remarksLabel: 'HR remarks',
+    color: '#137333',
+  },
+};
+
+/** The message an employee gets when the head approves (step 1) or HR accepts (final). */
+function approvedMessage(request, { appUrl, remarks, stage = 'hr', approver = '' }) {
+  const words = STAGES[stage];
   const dates = request.start_date === request.end_date
     ? longDate(request.start_date)
     : `${longDate(request.start_date)} to ${longDate(request.end_date)}`;
-  const calendarUrl = leaveEventUrl(request);
-  const portal = appUrl ? `${appUrl.replace(/\/$/, '')}/dashboard` : '';
+  const calendarUrl = stage === 'hr' ? leaveEventUrl(request) : '';
+  const portal = appUrl ? `${appUrl.replace(/\/$/, '')}/calendar` : '';
   const days = `${request.working_days} working ${request.working_days === 1 ? 'day' : 'days'}`;
+  const approvedBy = stage === 'head' ? 'Department head' : 'HR';
 
   const text = [
     `Hello ${request.full_name},`,
     '',
-    'Your leave request has been accepted by HR.',
+    words.line,
     '',
     `Leave type: ${request.leave_type}`,
     `Dates: ${dates}`,
     `Charged: ${days}`,
-    remarks ? `HR remarks: ${remarks}` : null,
+    approver ? `${approvedBy}: ${approver}` : null,
+    remarks ? `${words.remarksLabel}: ${remarks}` : null,
     '',
-    `Add it to your Google Calendar: ${calendarUrl}`,
-    portal ? `Open Liban: ${portal}` : null,
+    calendarUrl ? `Add it to your Google Calendar: ${calendarUrl}` : null,
+    portal ? `Open the Liban calendar: ${portal}` : null,
     '',
     'This is an automatic message from Liban. Please do not reply.',
   ].filter((line) => line !== null).join('\n');
@@ -69,22 +91,24 @@ function approvedMessage(request, { appUrl, remarks }) {
   </div>
   <div style="background:#fff;padding:24px;border-radius:0 0 12px 12px;border:1px solid #dde3ea;border-top:0">
     <p style="margin:0 0 8px">Hello ${escapeHtml(request.full_name)},</p>
-    <h1 style="font-size:20px;margin:0 0 16px;color:#137333">Your leave request has been accepted.</h1>
+    <h1 style="font-size:20px;margin:0 0 8px;color:${words.color}">${words.heading}</h1>
+    <p style="margin:0 0 16px;font-size:14px;color:#3c4043">${escapeHtml(words.line)}</p>
     <table style="border-collapse:collapse;font-size:14px;margin-bottom:16px">
       ${row('Leave type', request.leave_type)}
       ${row('Dates', dates)}
       ${row('Charged', days)}
-      ${remarks ? row('HR remarks', remarks) : ''}
+      ${approver ? row(approvedBy, approver) : ''}
+      ${remarks ? row(words.remarksLabel, remarks) : ''}
     </table>
-    <a href="${escapeHtml(calendarUrl)}" style="display:inline-block;background:#1a73e8;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:600">Add to Google Calendar</a>
-    ${portal ? `<a href="${escapeHtml(portal)}" style="display:inline-block;margin-left:8px;color:#1a73e8;padding:10px 4px">Open Liban</a>` : ''}
+    ${calendarUrl ? `<a href="${escapeHtml(calendarUrl)}" style="display:inline-block;background:#1a73e8;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:600">Add to Google Calendar</a>` : ''}
+    ${portal ? `<a href="${escapeHtml(portal)}" style="display:inline-block;margin-left:8px;color:#1a73e8;padding:10px 4px">Open Liban calendar</a>` : ''}
     <p style="font-size:12px;color:#5b6472;margin:24px 0 0">This is an automatic message from Liban. Please do not reply.</p>
   </div>
 </div></body></html>`;
 
   return {
     to: request.email,
-    subject: `Leave approved: ${request.leave_type}, ${dates}`,
+    subject: `${words.subject}: ${request.leave_type}, ${dates}`,
     text,
     html,
   };
@@ -95,31 +119,33 @@ function approvedMessage(request, { appUrl, remarks }) {
  * A failed email never undoes an approval.
  */
 function createNotificationService({ db, send, appUrl, now = () => new Date() }) {
-  function record(requestId, to, status, detail = '') {
+  function record(requestId, kind, to, status, detail = '') {
     db.prepare(`
-      INSERT INTO notifications (request_id, kind, recipient, status, detail, created_at) VALUES (?, 'leave_approved', ?, ?, ?, ?)
-    `).run(requestId, to, status, detail, now().toISOString());
-    return { channel: 'gmail', to, status, detail };
+      INSERT INTO notifications (request_id, kind, recipient, status, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)
+    `).run(requestId, kind, to, status, detail, now().toISOString());
+    return { channel: 'gmail', kind, to, status, detail };
   }
 
-  async function leaveApproved(request, { remarks = '' } = {}) {
-    const message = approvedMessage(request, { appUrl, remarks });
-    if (!send) return record(request.id, message.to, 'not_configured', 'Gmail is not set up on this server.');
+  /** stage: 'head' when the department head approves, 'hr' when HR gives the final approval. */
+  async function leaveApproved(request, { remarks = '', stage = 'hr', approver = '' } = {}) {
+    const { kind } = STAGES[stage];
+    const message = approvedMessage(request, { appUrl, remarks, stage, approver });
+    if (!send) return record(request.id, kind, message.to, 'not_configured', 'Gmail is not set up on this server.');
     if (UNDELIVERABLE.test(message.to)) {
-      return record(request.id, message.to, 'skipped', 'This is a sample address that cannot receive mail.');
+      return record(request.id, kind, message.to, 'skipped', 'This is a sample address that cannot receive mail.');
     }
     try {
       await send(message);
-      return record(request.id, message.to, 'sent');
+      return record(request.id, kind, message.to, 'sent');
     } catch (error) {
       console.warn(`Gmail notice for request ${request.id} failed: ${error.message}`);
-      return record(request.id, message.to, 'failed', error.message.slice(0, 300));
+      return record(request.id, kind, message.to, 'failed', error.message.slice(0, 300));
     }
   }
 
   function latestFor(requestId) {
     return db.prepare(`
-      SELECT recipient AS "to", status, detail, created_at FROM notifications WHERE request_id = ? ORDER BY id DESC LIMIT 1
+      SELECT kind, recipient AS "to", status, detail, created_at FROM notifications WHERE request_id = ? ORDER BY id DESC LIMIT 1
     `).get(requestId) ?? null;
   }
 
