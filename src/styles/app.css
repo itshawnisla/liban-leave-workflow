@@ -2452,6 +2452,38 @@ button.calendar-event:hover {
 .gc-check.is-leave input { accent-color: var(--gc-others); }
 .gc-check.is-holiday input { accent-color: var(--gc-holiday); }
 
+/* People list: one colour per employee */
+
+.gc-people {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.gc-people-note,
+.gc-people-empty {
+  margin: 0 0 6px;
+  color: var(--gc-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.gc-person {
+  gap: 10px;
+}
+
+.gc-person-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.gc-person span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .gc-connect p {
   margin: 4px 0 0;
   color: var(--gc-muted);

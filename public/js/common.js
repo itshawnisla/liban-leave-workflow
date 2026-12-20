@@ -53,7 +53,11 @@ export function el(tag, props = {}, ...children) {
     } else if (key.startsWith('on')) {
       node.addEventListener(key.slice(2), value);
     } else if (key === 'style') {
-      Object.assign(node.style, value);
+      for (const [name, styleValue] of Object.entries(value)) {
+        // CSS custom properties (--name) only work through setProperty.
+        if (name.startsWith('--')) node.style.setProperty(name, styleValue);
+        else node.style[name] = styleValue;
+      }
     } else if (value === true) {
       node.setAttribute(key, '');
     } else if (value !== false && value != null) {

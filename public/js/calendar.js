@@ -45,6 +45,15 @@ let user = null;
 let scrolledOnce = false;
 const layers = { mine: true, waiting: true, others: true, holiday: true, ...JSON.parse(localStorage.getItem(STORAGE.layers) || '{}') };
 const months = new Map(); // 'YYYY-MM' -> answer of /api/calendar, so moving back is instant
+const hiddenPeople = new Set(); // user ids unticked in the "People" list
+
+// Every person keeps the same colour on every page and every visit, so a leave can be
+// told apart at a glance. Google Calendar's event colours, without the holiday green.
+const PERSON_COLORS = [
+  '#039be5', '#d50000', '#8e24aa', '#f4511e', '#3f51b5', '#e67c73', '#009688', '#ad1457',
+  '#7986cb', '#ef6c00', '#616161', '#0097a7', '#5e35b1', '#c2185b', '#795548', '#1e88e5',
+];
+const personColor = (userId) => PERSON_COLORS[(Number(userId) * 7) % PERSON_COLORS.length];
 
 function dateLabel(value, options = { month: 'short', day: 'numeric' }) {
   return parseISO(value).toLocaleDateString('en-PH', { timeZone: 'UTC', ...options });
@@ -101,12 +110,19 @@ function leaveEvent(leave) {
   const type = leave.leave_type || 'On leave';
   let text = leave.mine ? type : `${leave.full_name} · ${type}`;
   if (pending) text += leave.can_decide ? ' (needs your approval)' : ` (${STATUS_NAMES[leave.status]})`;
-  return { key: `leave-${leave.id}`, layer, pending, title: text, start: leave.start_date, end: leave.end_date, leave };
+  return {
+    key: `leave-${leave.id}`, layer, pending, title: text, start: leave.start_date, end: leave.end_date, leave,
+    color: personColor(leave.user_id),
+  };
 }
+
+/** The colour of an event, as a style for its bar or swatch. Holidays keep their green. */
+const tone = (event) => (event.color ? { '--tone': event.color } : {});
 
 function visible(events) {
   const needle = query.trim().toLowerCase();
   return events.filter((event) => layers[event.layer]
+    && !(event.leave && hiddenPeople.has(event.leave.user_id))
     && (!needle || event.title.toLowerCase().includes(needle) || (event.leave?.department ?? '').toLowerCase().includes(needle)));
 }
 
@@ -148,7 +164,7 @@ function bar(event, { from, to, rangeStart }) {
     type: 'button',
     class: ['gc-bar', `is-${event.layer}`, event.pending ? 'is-pending' : '',
       parseISO(event.start) < from ? 'cut-left' : '', parseISO(event.end) > to ? 'cut-right' : ''].filter(Boolean).join(' '),
-    style: { gridColumn: `${column} / span ${span}` },
+    style: { gridColumn: `${column} / span ${span}`, ...tone(event) },
     title: `${event.title}, ${whenLabel(event.start, event.end)}`,
     onclick: (click) => {
       click.stopPropagation();
@@ -284,7 +300,7 @@ function renderSchedule(events, { start, end }) {
       el('div', { class: 'gc-agenda-events' }, onDay.map((event) => el('button', {
         type: 'button', class: 'gc-agenda-event', onclick: (click) => showDetails(event, click.currentTarget),
       },
-      el('i', { class: `gc-swatch is-${event.layer}${event.pending ? ' is-pending' : ''}`, 'aria-hidden': 'true' }),
+      el('i', { class: `gc-swatch is-${event.layer}${event.pending ? ' is-pending' : ''}`, style: tone(event), 'aria-hidden': 'true' }),
       el('span', { class: 'gc-agenda-time' }, 'All day'),
       el('span', { class: 'gc-agenda-title' }, event.title))))));
   }
@@ -325,6 +341,30 @@ function renderMini() {
 // RENDER
 // --------------------------------------------------
 
+/** The "People" list: everyone with a leave in the period on screen, in their colour. */
+function renderPeople(events, { start, end }) {
+  const from = iso(start);
+  const to = iso(end);
+  const people = new Map();
+  for (const event of events) {
+    if (!event.leave || event.end < from || event.start > to) continue;
+    people.set(event.leave.user_id, { name: event.leave.mine ? `${event.leave.full_name} (you)` : event.leave.full_name, color: event.color });
+  }
+  const list = $('#people-list');
+  const rows = [...people.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([id, person]) => {
+    const box = el('input', { type: 'checkbox', checked: !hiddenPeople.has(id), style: { accentColor: person.color } });
+    box.addEventListener('change', () => {
+      if (box.checked) hiddenPeople.delete(id);
+      else hiddenPeople.add(id);
+      attempt(render);
+    });
+    return el('label', { class: 'gc-check gc-person' }, box,
+      el('i', { class: 'gc-person-dot', style: { background: person.color }, 'aria-hidden': 'true' }),
+      el('span', {}, person.name));
+  });
+  list.replaceChildren(...(rows.length ? rows : [el('p', { class: 'gc-people-empty' }, 'No one is on leave in this period.')]));
+}
+
 async function render() {
   closeCards();
   const range = period();
@@ -337,7 +377,9 @@ async function render() {
   renderMini();
   grid.setAttribute('aria-busy', 'true');
   try {
-    const events = visible(await loadMonths(monthsBetween(range.start, range.end)));
+    const all = await loadMonths(monthsBetween(range.start, range.end));
+    renderPeople(all, range);
+    const events = visible(all);
     if (view === 'month') renderMonth(events, range);
     else if (view === 'schedule') renderSchedule(events, range);
     else renderTimeGrid(events, range);
@@ -484,6 +526,7 @@ function showDetails(event, anchor) {
   document.querySelectorAll('.gc-draft').forEach((draft) => draft.remove());
   showError(details, '');
   $('#details-color').className = `gc-swatch gc-swatch-big is-${event.layer}${event.pending ? ' is-pending' : ''}`;
+  $('#details-color').style.setProperty('--tone', event.color || '');
   $('#details-title').textContent = event.title;
   $('#details-when').textContent = `${whenLabel(event.start, event.end)} · All day`;
 
