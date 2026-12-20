@@ -34,6 +34,27 @@ describe('calendar', () => {
     const own = await (await system.as('ana')).get('/api/calendar?month=2026-12');
     expect(own.body.leaves[0].leave_type).toBe('Sick leave');
   });
+
+  test('shows my pending requests, and the ones waiting for the head or HR, who can decide from there', async () => {
+    const system = setup();
+    const ana = await system.as('ana');
+    const { body: filed } = await ana.post('/api/leaves').send(system.form()).expect(201);
+    const month = filed.start_date.slice(0, 7);
+
+    const mine = (await ana.get(`/api/calendar?month=${month}`)).body.pending;
+    expect(mine).toEqual([expect.objectContaining({ id: filed.id, mine: true, status: 'pending_head', can_decide: false })]);
+
+    const hana = await system.as('hana'); // ana's head
+    const forHead = (await hana.get(`/api/calendar?month=${month}`)).body.pending;
+    expect(forHead).toEqual([expect.objectContaining({ id: filed.id, mine: false, can_decide: true })]);
+    expect((await (await system.as('rosa')).get(`/api/calendar?month=${month}`)).body.pending).toEqual([]); // not HR's turn yet
+    expect((await (await system.as('ben')).get(`/api/calendar?month=${month}`)).body.pending).toEqual([]); // a colleague
+
+    await hana.post(`/api/leaves/${filed.id}/decisions`).send({ decision: 'approved' }).expect(201);
+    const forHr = (await (await system.as('rosa')).get(`/api/calendar?month=${month}`)).body.pending;
+    expect(forHr).toEqual([expect.objectContaining({ id: filed.id, status: 'pending_hr', can_decide: true })]);
+    expect(forHr[0].approvals).toHaveLength(1);
+  });
 });
 
 describe('report', () => {

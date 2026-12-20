@@ -39,7 +39,7 @@ function createLeaveService({ db, holidays, balances, today, notifications }) {
       can_decide: rules.canDecide(viewer, request),
       google_calendar_url: request.status === 'approved' ? gcal.leaveEventUrl(request) : null,
       // The owner and HR may see whether the Gmail notice went out.
-      email_notice: request.status === 'approved' && notifications && (isOwner || viewer.role === 'hr')
+      email_notice: ['pending_hr', 'approved'].includes(request.status) && notifications && (isOwner || viewer.role === 'hr')
         ? notifications.latestFor(request.id)
         : null,
     };
@@ -204,38 +204,66 @@ function createLeaveService({ db, holidays, balances, today, notifications }) {
       return next;
     })();
 
-    // Only the final approval by HR tells the employee. The approval is already saved,
-    // so a Gmail problem is reported but does not undo it.
-    if (status === 'approved' && notifications) {
+    // The employee gets a Gmail notice at each approval: when the head approves (it moves on
+    // to HR) and when HR accepts (final). The approval is already saved, so a Gmail problem
+    // is reported but does not undo it.
+    if (decision === 'approved' && notifications) {
       const request = find(id);
       const { email } = db.prepare('SELECT email FROM users WHERE id = ?').get(request.user_id);
-      await notifications.leaveApproved({ ...request, email }, { remarks });
+      const stage = status === 'approved' ? 'hr' : 'head';
+      await notifications.leaveApproved({ ...request, email }, { remarks, stage, approver: approver.full_name });
     }
     return get(approver, id);
   }
 
-  /** Approved leaves and holidays that touch the month (YYYY-MM). */
+  /**
+   * Everything the calendar page shows for a month (YYYY-MM): approved leaves, holidays,
+   * the viewer's own requests that still wait for approval, and, for a head or HR, the
+   * requests waiting for their decision, so they can approve them from the calendar.
+   */
   async function calendar(viewer, month) {
     const seesAll = viewer.role === 'hr';
+    const range = { first: `${month}-01`, last: `${month}-31` };
     const leaves = db.prepare(`${SELECT_REQUEST}
       WHERE r.status = 'approved' AND r.start_date <= @last AND r.end_date >= @first
         AND (@departmentId IS NULL OR u.department_id = @departmentId)
       ORDER BY r.start_date, u.full_name
-    `).all({ first: `${month}-01`, last: `${month}-31`, departmentId: seesAll ? null : viewer.department_id });
+    `).all({ ...range, departmentId: seesAll ? null : viewer.department_id });
+
+    const waiting = viewer.role === 'hr'
+      ? "r.status = 'pending_hr'"
+      : viewer.role === 'head' ? "r.status = 'pending_head' AND u.department_id = @departmentId" : '0';
+    const pending = db.prepare(`${SELECT_REQUEST}
+      WHERE r.start_date <= @last AND r.end_date >= @first
+        AND ((r.user_id = @viewerId AND r.status IN ('pending_head', 'pending_hr'))
+          OR (r.user_id <> @viewerId AND ${waiting}))
+      ORDER BY r.start_date, u.full_name
+    `).all({ ...range, viewerId: viewer.id, departmentId: viewer.department_id });
+
+    const shown = (r) => ({
+      id: r.id,
+      full_name: r.full_name,
+      department: r.department,
+      start_date: r.start_date,
+      end_date: r.end_date,
+      working_days: r.working_days,
+      status: r.status,
+      mine: r.user_id === viewer.id,
+      // Colleagues see that someone is away, not that the person is sick.
+      leave_type: viewer.role !== 'employee' || r.user_id === viewer.id ? r.leave_type : 'On leave',
+    });
     const { source, holidays: found } = await holidays.getHolidays(Number(month.slice(0, 4)));
     return {
       month,
       holiday_source: source,
       holidays: found.filter((h) => h.date.startsWith(month)).map((h) => ({ ...h, google_calendar_url: gcal.holidayEventUrl(h) })),
-      leaves: leaves.map((r) => ({
-        id: r.id,
-        full_name: r.full_name,
-        department: r.department,
-        start_date: r.start_date,
-        end_date: r.end_date,
-        // Colleagues see that someone is away, not that the person is sick.
-        leave_type: viewer.role !== 'employee' || r.user_id === viewer.id ? r.leave_type : 'On leave',
-      })).map((leave) => ({ ...leave, google_calendar_url: gcal.leaveEventUrl(leave) })),
+      leaves: leaves.map(shown).map((leave) => ({ ...leave, google_calendar_url: gcal.leaveEventUrl(leave) })),
+      pending: pending.map((r) => ({
+        ...shown(r),
+        reason: r.user_id === viewer.id || viewer.role !== 'employee' ? r.reason : '',
+        can_decide: rules.canDecide(viewer, r),
+        approvals: approvalsOf(r.id),
+      })),
     };
   }
 
