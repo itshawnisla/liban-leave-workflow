@@ -91,7 +91,7 @@ describe('Google Calendar subscription feed', () => {
   });
 });
 
-describe('Gmail notice when HR accepts a leave', () => {
+describe('Gmail notices when the head and HR approve a leave', () => {
   function withGmail(sendMail) {
     const system = setup({ sendMail });
     system.db.prepare('UPDATE users SET email = ? WHERE id = ?').run('ana.liban@gmail.com', system.ids.ana);
@@ -107,11 +107,26 @@ describe('Gmail notice when HR accepts a leave', () => {
     return agent;
   }
 
-  test('HR approval sends one email to the employee with the dates and a Google Calendar button', async () => {
+  test('the head\'s approval emails the employee that it now goes to HR', async () => {
+    const sendMail = jest.fn().mockResolvedValue();
+    const system = withGmail(sendMail);
+    const { ana, leave } = await approvedByHeadOnly(system);
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    const message = sendMail.mock.calls[0][0];
+    expect(message.to).toBe('ana.liban@gmail.com');
+    expect(message.subject).toMatch(/^Leave approved by your department head: Vacation leave/);
+    expect(message.text).toContain('approved by your department head');
+    expect(message.text).toContain('goes to HR');
+    expect(message.html).not.toContain('Add to Google Calendar'); // not final yet
+    const mine = await ana.get(`/api/leaves/${leave.id}`).expect(200);
+    expect(mine.body.email_notice).toMatchObject({ kind: 'head_approved', status: 'sent' });
+  });
+
+  test('HR approval sends the final email to the employee with the dates and a Google Calendar button', async () => {
     const sendMail = jest.fn().mockResolvedValue();
     const system = withGmail(sendMail);
     const { url } = await approvedByHeadOnly(system);
-    expect(sendMail).not.toHaveBeenCalled(); // the head's approval is not final
+    sendMail.mockClear(); // the head's notice
 
     const { body } = await (await system.as('rosa')).post(url).send({ decision: 'approved', remarks: 'Rest well' }).expect(201);
     expect(sendMail).toHaveBeenCalledTimes(1);
@@ -121,7 +136,7 @@ describe('Gmail notice when HR accepts a leave', () => {
     expect(message.text).toContain('accepted by HR');
     expect(message.text).toContain('HR remarks: Rest well');
     expect(message.html).toContain('Add to Google Calendar');
-    expect(message.html).toContain('https://liban.test/dashboard');
+    expect(message.html).toContain('https://liban.test/calendar');
     expect(body.email_notice).toMatchObject({ to: 'ana.liban@gmail.com', status: 'sent' });
   });
 
@@ -129,6 +144,7 @@ describe('Gmail notice when HR accepts a leave', () => {
     const sendMail = jest.fn().mockResolvedValue();
     const system = withGmail(sendMail);
     const { url } = await approvedByHeadOnly(system);
+    sendMail.mockClear(); // the head's notice
     await (await system.as('rosa')).post(url).send({ decision: 'rejected', remarks: 'Busy month' }).expect(201);
     expect(sendMail).not.toHaveBeenCalled();
   });

@@ -1,21 +1,23 @@
-// Leave calendar laid out and used like Google Calendar: top bar with Today and arrows,
-// Month, Week and Schedule views, a side panel with Create, a mini calendar and the
-// calendar list, the same keyboard shortcuts, event cards with "Add to Google Calendar",
-// and a feed that Google Calendar can subscribe to.
+// The leave calendar, laid out and used like Google Calendar: Day, Week, Month and Schedule
+// views with an hour grid, a side panel with Create, a mini calendar and the calendar list,
+// a quick "Add title" card to file a leave by clicking a day, and event cards where the
+// department head and HR approve or reject. Each approval sends the employee a Gmail notice.
 import {
-  $, api, attempt, el, emptyState, monthName, notify, openDialog, startPage,
+  $, ApiError, STATUS_NAMES, api, attempt, el, emailNoticeText, emptyState, fillSelect, monthName, notify, startPage,
 } from './common.js';
 
 const grid = $('#grid');
 const title = $('#month-title');
 const viewTitle = $('#view-title');
 const notice = $('#notice');
-const dialog = $('#event-dialog');
 const mini = $('#mini');
+const quick = $('#quick');
+const details = $('#details');
 
-const VIEWS = { month: 'Monthly Schedule', week: 'Weekly Schedule', schedule: 'Schedule' };
-const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']; // Google starts on Sunday here
-const STORAGE = { view: 'liban.calendar.view', leaves: 'liban.calendar.leaves', holidays: 'liban.calendar.holidays' };
+const VIEWS = { day: 'Day', week: 'Week', month: 'Month', schedule: 'Schedule' };
+const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const HOUR = 48; // pixels per hour in the Day and Week views, as in Google Calendar
+const STORAGE = { view: 'liban.calendar.view2', layers: 'liban.calendar.layers' };
 
 const pad = (value) => String(value).padStart(2, '0');
 const iso = (date) => `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
@@ -28,19 +30,20 @@ const addDays = (date, days) => {
 const monthOf = (date) => iso(date).slice(0, 7);
 const firstOfMonth = (date, shift = 0) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + shift, 1));
 const sundayOf = (date) => addDays(date, -date.getUTCDay());
+const daysFrom = (a, b) => Math.round((b - a) / 86_400_000);
 const todayUtc = () => {
   const now = new Date();
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 };
 
-const stored = localStorage.getItem(STORAGE.view);
-let view = ['month', 'week', 'schedule'].includes(stored) ? stored : 'month';
+const storedView = localStorage.getItem(STORAGE.view);
+let view = VIEWS[storedView] ? storedView : 'week';
 let focus = todayUtc(); // a day inside the period on screen
 let miniMonth = firstOfMonth(focus);
-const show = {
-  leave: localStorage.getItem(STORAGE.leaves) !== 'off',
-  holiday: localStorage.getItem(STORAGE.holidays) !== 'off',
-};
+let query = '';
+let user = null;
+let scrolledOnce = false;
+const layers = { mine: true, waiting: true, others: true, holiday: true, ...JSON.parse(localStorage.getItem(STORAGE.layers) || '{}') };
 const months = new Map(); // 'YYYY-MM' -> answer of /api/calendar, so moving back is instant
 
 function dateLabel(value, options = { month: 'short', day: 'numeric' }) {
@@ -48,24 +51,33 @@ function dateLabel(value, options = { month: 'short', day: 'numeric' }) {
 }
 
 function whenLabel(start, end) {
-  const long = { weekday: 'long', month: 'long', day: 'numeric' };
+  const long = { weekday: 'long', day: 'numeric', month: 'long' };
   return start === end
-    ? `${dateLabel(start, long)} · All day`
-    : `${dateLabel(start, long)} – ${dateLabel(end, { ...long, year: 'numeric' })}`;
+    ? dateLabel(start, long)
+    : `${dateLabel(start, { day: 'numeric', month: 'long' })} – ${dateLabel(end, { day: 'numeric', month: 'long', year: 'numeric' })}`;
 }
+
+function initials(name) {
+  return String(name || '?').trim().split(/\s+/).slice(0, 2).map((part) => part[0].toUpperCase()).join('');
+}
+
+// --------------------------------------------------
+// DATA
+// --------------------------------------------------
 
 async function loadMonths(keys) {
   await Promise.all(keys.filter((key) => !months.has(key)).map(async (key) => {
     months.set(key, await api('GET', `/calendar?month=${encodeURIComponent(key)}`));
   }));
-  const leaves = new Map();
+  const byId = new Map();
   const holidays = new Map();
   for (const key of keys) {
     const data = months.get(key);
-    data.leaves.forEach((leave) => leaves.set(leave.id, leave));
+    data.leaves.forEach((leave) => byId.set(`leave-${leave.id}`, leave));
+    data.pending.forEach((request) => byId.set(`leave-${request.id}`, request));
     data.holidays.forEach((holiday) => holidays.set(holiday.date, holiday));
   }
-  return { leaves: [...leaves.values()], holidays: [...holidays.values()] };
+  return [...[...holidays.values()].map(holidayEvent), ...[...byId.values()].map(leaveEvent)];
 }
 
 function monthsBetween(start, end) {
@@ -74,8 +86,36 @@ function monthsBetween(start, end) {
   return keys;
 }
 
-/** First and last day on screen, and the title of the top bar. */
+const holidayEvent = (holiday) => ({
+  key: `holiday-${holiday.date}`,
+  layer: 'holiday',
+  title: holiday.name,
+  start: holiday.date,
+  end: holiday.date,
+  holiday,
+});
+
+function leaveEvent(leave) {
+  const pending = leave.status !== 'approved';
+  const layer = leave.mine ? 'mine' : leave.can_decide ? 'waiting' : 'others';
+  const type = leave.leave_type || 'On leave';
+  let text = leave.mine ? type : `${leave.full_name} · ${type}`;
+  if (pending) text += leave.can_decide ? ' (needs your approval)' : ` (${STATUS_NAMES[leave.status]})`;
+  return { key: `leave-${leave.id}`, layer, pending, title: text, start: leave.start_date, end: leave.end_date, leave };
+}
+
+function visible(events) {
+  const needle = query.trim().toLowerCase();
+  return events.filter((event) => layers[event.layer]
+    && (!needle || event.title.toLowerCase().includes(needle) || (event.leave?.department ?? '').toLowerCase().includes(needle)));
+}
+
+// --------------------------------------------------
+// PERIOD AND TITLE
+// --------------------------------------------------
+
 function period() {
+  if (view === 'day') return { start: focus, end: focus, label: dateLabel(iso(focus), { day: 'numeric', month: 'long', year: 'numeric' }) };
   if (view === 'week') {
     const start = sundayOf(focus);
     const end = addDays(start, 6);
@@ -95,132 +135,166 @@ function weekLabel(start, end) {
   return startYear === endYear ? `${startMonth} – ${endMonth} ${endYear}` : `${short(start)} – ${short(end)}`;
 }
 
-const holidayEvent = (holiday) => ({
-  kind: 'holiday', title: holiday.name, start: holiday.date, end: holiday.date,
-  detail: 'Holidays in the Philippines. Not charged to any leave balance.', url: holiday.google_calendar_url,
-});
+// --------------------------------------------------
+// EVENT BARS (all-day row of Day/Week, and Month rows)
+// --------------------------------------------------
 
-const leaveEvent = (leave) => ({
-  kind: 'leave',
-  title: `${leave.full_name} · ${leave.leave_type || 'On leave'}`,
-  start: leave.start_date,
-  end: leave.end_date,
-  detail: `${leave.leave_type || 'On leave'}${leave.department ? ` · ${leave.department}` : ''}. Approved by the department head and HR.`,
-  url: leave.google_calendar_url,
-});
-
-function eventsOn(key, data) {
-  return [
-    ...(show.holiday ? data.holidays.filter((h) => h.date === key).map(holidayEvent) : []),
-    ...(show.leave ? data.leaves.filter((l) => l.start_date <= key && l.end_date >= key).map(leaveEvent) : []),
-  ];
-}
-
-function showEvent(event) {
-  $('#event-title').textContent = event.title;
-  $('#event-when').textContent = whenLabel(event.start, event.end);
-  $('#event-detail').textContent = event.detail;
-  $('#event-color').className = `gcal-dot is-${event.kind}`;
-  $('#event-google').href = event.url;
-  openDialog(dialog);
-}
-
-function chip(event) {
+function bar(event, { from, to, rangeStart }) {
+  const start = parseISO(event.start) < from ? from : parseISO(event.start);
+  const end = parseISO(event.end) > to ? to : parseISO(event.end);
+  const column = daysFrom(rangeStart, start) + 1;
+  const span = daysFrom(start, end) + 1;
   return el('button', {
     type: 'button',
-    class: `gc-chip is-${event.kind}`,
-    title: `${event.title} (${whenLabel(event.start, event.end)})`,
-    onclick: () => showEvent(event),
+    class: ['gc-bar', `is-${event.layer}`, event.pending ? 'is-pending' : '',
+      parseISO(event.start) < from ? 'cut-left' : '', parseISO(event.end) > to ? 'cut-right' : ''].filter(Boolean).join(' '),
+    style: { gridColumn: `${column} / span ${span}` },
+    title: `${event.title}, ${whenLabel(event.start, event.end)}`,
+    onclick: (click) => {
+      click.stopPropagation();
+      showDetails(event, click.currentTarget);
+    },
   }, event.title);
 }
 
-function openDay(date) {
-  focus = date;
-  miniMonth = firstOfMonth(date);
-  setView('week');
+function barsFor(events, from, to, rangeStart = from) {
+  const inRange = events
+    .filter((event) => event.start <= iso(to) && event.end >= iso(from))
+    // Longer events first, as Google does, so short ones fill the gaps.
+    .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : daysFrom(parseISO(b.start), parseISO(b.end)) - daysFrom(parseISO(a.start), parseISO(a.end))));
+  return inRange.map((event) => bar(event, { from, to, rangeStart }));
 }
 
-const MAX_CHIPS = 3;
-
-function renderMonth(data, { start, end }) {
-  const today = iso(todayUtc());
-  const month = monthOf(focus);
-  const weeks = Math.round((end - start) / 86_400_000 + 1) / 7;
-  const fragment = document.createDocumentFragment();
-  WEEKDAYS.forEach((name) => fragment.append(el('div', { class: 'gc-weekday', role: 'columnheader' }, name)));
-
-  for (let date = start; date <= end; date = addDays(date, 1)) {
-    const key = iso(date);
-    const events = eventsOn(key, data);
-    const label = date.getUTCDate() === 1 ? dateLabel(key, { month: 'short', day: 'numeric' }) : String(date.getUTCDate());
-    const cell = el('div', {
-      class: ['gc-cell', monthOf(date) === month ? '' : 'is-outside', key === today ? 'is-today' : ''].filter(Boolean).join(' '),
-      role: 'gridcell',
-    }, el('button', {
-      type: 'button', class: 'gc-date', onclick: () => openDay(date),
-      'aria-label': `Open the week of ${dateLabel(key, { month: 'long', day: 'numeric' })}`,
-    }, label));
-    events.slice(0, MAX_CHIPS).forEach((event) => cell.append(chip(event)));
-    if (events.length > MAX_CHIPS) {
-      cell.append(el('button', { type: 'button', class: 'gc-more', onclick: () => openDay(date) }, `${events.length - MAX_CHIPS} more`));
-    }
-    fragment.append(cell);
-  }
-  grid.className = 'gc-month';
-  grid.style.setProperty('--weeks', weeks);
-  grid.setAttribute('role', 'grid');
-  grid.replaceChildren(fragment);
-}
+// --------------------------------------------------
+// DAY AND WEEK VIEWS: header, all-day row and a 24-hour grid
+// --------------------------------------------------
 
 function hourLabel(hour) {
+  if (hour === 0) return '';
   const shown = hour > 12 ? hour - 12 : hour;
   return `${shown} ${hour >= 12 ? 'PM' : 'AM'}`;
 }
 
-function renderWeek(data, { start }) {
+function renderTimeGrid(events, { start, end }) {
   const today = iso(todayUtc());
-  const columns = [];
-  for (let i = 0; i < 7; i += 1) {
-    const date = addDays(start, i);
-    const key = iso(date);
-    columns.push(el('div', { class: `gc-week-col${key === today ? ' is-today' : ''}`, role: 'gridcell' },
-      el('div', { class: 'gc-week-head' },
+  const days = daysFrom(start, end) + 1;
+  const dates = Array.from({ length: days }, (_, i) => addDays(start, i));
+
+  const head = el('div', { class: 'gc-tg-head' },
+    el('div', { class: 'gc-tg-gutter gc-tg-zone' }, 'GMT+08'),
+    el('div', { class: 'gc-tg-days' }, dates.map((date) => {
+      const key = iso(date);
+      return el('div', { class: `gc-tg-day${key === today ? ' is-today' : ''}` },
         el('span', {}, WEEKDAYS[date.getUTCDay()]),
-        el('strong', {}, String(date.getUTCDate()))),
-      el('div', { class: 'gc-week-allday' }, eventsOn(key, data).map(chip)),
-      el('div', { class: 'gc-week-body', 'aria-hidden': 'true' })));
-  }
-  const gutter = el('div', { class: 'gc-week-gutter', 'aria-hidden': 'true' },
-    el('div', { class: 'gc-week-zone' }, 'GMT+08'),
-    el('div', { class: 'gc-week-allday-label' }, 'All day'),
-    Array.from({ length: 10 }, (_, i) => el('div', { class: 'gc-hour' }, hourLabel(i + 8))));
-  grid.className = 'gc-week';
-  grid.removeAttribute('role');
-  grid.replaceChildren(gutter, el('div', { class: 'gc-week-cols', role: 'grid' }, columns));
+        el('button', {
+          type: 'button', class: 'gc-tg-date', onclick: () => openDay(date),
+          'aria-label': dateLabel(key, { weekday: 'long', month: 'long', day: 'numeric' }),
+        }, String(date.getUTCDate())));
+    })));
+
+  const alldayBack = el('div', { class: 'gc-tg-allday-back' }, dates.map((date) => el('button', {
+    type: 'button', class: 'gc-slot', tabindex: '-1', 'aria-label': `New leave request on ${dateLabel(iso(date), { month: 'long', day: 'numeric' })}`,
+    onclick: (click) => openQuick(iso(date), click.currentTarget),
+  })));
+  const allday = el('div', { class: 'gc-tg-allday' },
+    el('div', { class: 'gc-tg-gutter' }),
+    el('div', { class: 'gc-tg-allday-cols' }, alldayBack, el('div', { class: 'gc-tg-bars' }, barsFor(events, start, end))));
+
+  const hours = el('div', { class: 'gc-tg-gutter gc-tg-hours', 'aria-hidden': 'true' },
+    Array.from({ length: 24 }, (_, hour) => el('div', { class: 'gc-tg-hour' }, el('span', {}, hourLabel(hour)))));
+  const columns = el('div', { class: 'gc-tg-cols' }, dates.map((date) => {
+    const key = iso(date);
+    const column = el('div', { class: `gc-tg-col${key === today ? ' is-today' : ''}` },
+      Array.from({ length: 24 }, (_, hour) => el('button', {
+        type: 'button', class: 'gc-slot gc-tg-slot', tabindex: '-1',
+        'aria-label': `New leave request on ${dateLabel(key, { month: 'long', day: 'numeric' })}`,
+        onclick: (click) => {
+          const block = el('div', { class: 'gc-draft', style: { top: `${hour * HOUR}px` } },
+            el('strong', {}, '(No title)'), el('span', {}, 'All day leave'));
+          column.append(block);
+          openQuick(key, block);
+          click.stopPropagation();
+        },
+      })));
+    if (key === today) {
+      const now = new Date();
+      column.append(el('div', { class: 'gc-now', style: { top: `${(now.getHours() * 60 + now.getMinutes()) * (HOUR / 60)}px` } }));
+    }
+    return column;
+  }));
+  const scroller = el('div', { class: 'gc-tg-scroll' }, el('div', { class: 'gc-tg-body' }, hours, columns));
+
+  grid.className = `gc-view gc-tg${days === 1 ? ' is-day' : ''}`;
+  grid.style.setProperty('--days', days);
+  grid.replaceChildren(head, allday, scroller);
+  // Start the day at 7 AM, as Google Calendar does, and keep the place after that.
+  scroller.scrollTop = scrolledOnce ? Number(grid.dataset.scroll || 7 * HOUR) : 7 * HOUR;
+  scrolledOnce = true;
+  scroller.addEventListener('scroll', () => { grid.dataset.scroll = scroller.scrollTop; });
 }
 
-function renderSchedule(data, { start, end }) {
+// --------------------------------------------------
+// MONTH VIEW
+// --------------------------------------------------
+
+function renderMonth(events, { start, end }) {
+  const today = iso(todayUtc());
+  const month = monthOf(focus);
+  const header = el('div', { class: 'gc-m-head' }, WEEKDAYS.map((name) => el('div', { role: 'columnheader' }, name)));
+  const rows = [];
+  for (let weekStart = start; weekStart <= end; weekStart = addDays(weekStart, 7)) {
+    const weekEnd = addDays(weekStart, 6);
+    const back = el('div', { class: 'gc-m-back' }, Array.from({ length: 7 }, (_, i) => {
+      const date = addDays(weekStart, i);
+      const key = iso(date);
+      const label = date.getUTCDate() === 1 ? dateLabel(key, { month: 'short', day: 'numeric' }) : String(date.getUTCDate());
+      return el('div', {
+        class: ['gc-m-cell', monthOf(date) === month ? '' : 'is-outside', key === today ? 'is-today' : ''].filter(Boolean).join(' '),
+        onclick: (click) => openQuick(key, click.currentTarget),
+      }, el('button', {
+        type: 'button', class: 'gc-m-date',
+        onclick: (click) => {
+          click.stopPropagation();
+          openDay(date);
+        },
+        'aria-label': `Open ${dateLabel(key, { weekday: 'long', month: 'long', day: 'numeric' })}`,
+      }, label));
+    }));
+    rows.push(el('div', { class: 'gc-m-row', role: 'row' }, back, el('div', { class: 'gc-m-bars' }, barsFor(events, weekStart, weekEnd))));
+  }
+  grid.className = 'gc-view gc-m';
+  grid.replaceChildren(header, el('div', { class: 'gc-m-rows' }, rows));
+}
+
+// --------------------------------------------------
+// SCHEDULE VIEW
+// --------------------------------------------------
+
+function renderSchedule(events, { start, end }) {
   const rows = [];
   const today = iso(todayUtc());
   for (let date = start; date <= end; date = addDays(date, 1)) {
     const key = iso(date);
-    const events = eventsOn(key, data);
-    if (!events.length) continue;
+    const onDay = events.filter((event) => event.start <= key && event.end >= key);
+    if (!onDay.length) continue;
     rows.push(el('div', { class: `gc-agenda-row${key === today ? ' is-today' : ''}` },
       el('button', { type: 'button', class: 'gc-agenda-date', onclick: () => openDay(date) },
         el('strong', {}, String(date.getUTCDate())),
         el('span', {}, dateLabel(key, { month: 'short', weekday: 'short' }).toUpperCase())),
-      el('div', { class: 'gc-agenda-events' }, events.map((event) => el('button', {
-        type: 'button', class: 'gc-agenda-event', onclick: () => showEvent(event),
+      el('div', { class: 'gc-agenda-events' }, onDay.map((event) => el('button', {
+        type: 'button', class: 'gc-agenda-event', onclick: (click) => showDetails(event, click.currentTarget),
       },
-      el('i', { class: `gcal-dot is-${event.kind}`, 'aria-hidden': 'true' }),
+      el('i', { class: `gc-swatch is-${event.layer}${event.pending ? ' is-pending' : ''}`, 'aria-hidden': 'true' }),
       el('span', { class: 'gc-agenda-time' }, 'All day'),
       el('span', { class: 'gc-agenda-title' }, event.title))))));
   }
-  grid.className = 'gc-agenda';
-  grid.removeAttribute('role');
+  grid.className = 'gc-view gc-agenda';
   grid.replaceChildren(...(rows.length ? rows : [emptyState('Nothing planned for this month.')]));
 }
+
+// --------------------------------------------------
+// MINI CALENDAR
+// --------------------------------------------------
 
 function renderMini() {
   const today = iso(todayUtc());
@@ -231,11 +305,11 @@ function renderMini() {
   for (let i = 0; i < 42; i += 1) {
     const date = addDays(start, i);
     const key = iso(date);
-    const inWeek = view === 'week' && date >= range.start && date <= range.end;
+    const selected = (view === 'week' || view === 'day') && date >= range.start && date <= range.end;
     cells.push(el('button', {
       type: 'button',
       class: ['gc-mini-date', monthOf(date) === monthOf(miniMonth) ? '' : 'is-outside', key === today ? 'is-today' : '',
-        inWeek || (view !== 'week' && key === iso(focus)) ? 'is-selected' : ''].filter(Boolean).join(' '),
+        selected ? 'is-selected' : ''].filter(Boolean).join(' '),
       'aria-label': dateLabel(key, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
       onclick: () => {
         focus = date;
@@ -247,20 +321,26 @@ function renderMini() {
   mini.replaceChildren(...cells);
 }
 
+// --------------------------------------------------
+// RENDER
+// --------------------------------------------------
+
 async function render() {
+  closeCards();
   const range = period();
   title.textContent = range.label;
   viewTitle.textContent = VIEWS[view];
+  $('#view-name').textContent = VIEWS[view];
   document.querySelectorAll('[data-view]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.view === view));
+    button.setAttribute('aria-checked', String(button.dataset.view === view));
   });
   renderMini();
   grid.setAttribute('aria-busy', 'true');
   try {
-    const data = await loadMonths(monthsBetween(range.start, range.end));
-    if (view === 'week') renderWeek(data, range);
-    else if (view === 'schedule') renderSchedule(data, range);
-    else renderMonth(data, range);
+    const events = visible(await loadMonths(monthsBetween(range.start, range.end)));
+    if (view === 'month') renderMonth(events, range);
+    else if (view === 'schedule') renderSchedule(events, range);
+    else renderTimeGrid(events, range);
     notice.hidden = true;
   } catch (error) {
     notify(error.message, 'bad');
@@ -276,8 +356,16 @@ function setView(next) {
   attempt(render);
 }
 
+function openDay(date) {
+  focus = date;
+  miniMonth = firstOfMonth(date);
+  setView('day');
+}
+
 function move(step) {
-  focus = view === 'week' ? addDays(focus, 7 * step) : firstOfMonth(focus, step);
+  if (view === 'day') focus = addDays(focus, step);
+  else if (view === 'week') focus = addDays(focus, 7 * step);
+  else focus = firstOfMonth(focus, step);
   miniMonth = firstOfMonth(focus);
   attempt(render);
 }
@@ -287,6 +375,224 @@ function goToday() {
   miniMonth = firstOfMonth(focus);
   attempt(render);
 }
+
+async function refresh() {
+  months.clear();
+  await render();
+}
+
+// --------------------------------------------------
+// FLOATING CARDS (quick create and event details)
+// --------------------------------------------------
+
+function place(card, anchor) {
+  card.hidden = false;
+  const box = anchor.getBoundingClientRect();
+  const { width, height } = card.getBoundingClientRect();
+  const gap = 8;
+  let left = box.right + gap;
+  if (left + width > innerWidth - gap) left = box.left - width - gap;
+  if (left < gap) left = Math.max(gap, (innerWidth - width) / 2);
+  const top = Math.min(Math.max(gap, box.top), innerHeight - height - gap);
+  card.style.left = `${left}px`;
+  card.style.top = `${Math.max(gap, top)}px`;
+}
+
+function closeCards() {
+  quick.hidden = true;
+  details.hidden = true;
+  document.querySelectorAll('.gc-draft').forEach((draft) => draft.remove());
+}
+
+function showError(card, message) {
+  const box = $('[data-error]', card);
+  box.textContent = message;
+  box.hidden = !message;
+}
+
+async function updateDays() {
+  const start = quick.start_date.value;
+  const end = quick.end_date.value;
+  const line = $('#quick-days');
+  if (!start || !end || end < start) {
+    line.textContent = 'All day · Doesn\'t repeat';
+    return;
+  }
+  try {
+    const { days, holidays } = await api('GET', `/working-days?start=${start}&end=${end}`);
+    const off = holidays.length ? ` · ${holidays.map((h) => h.name).join(', ')}` : '';
+    line.textContent = `All day · ${days} working ${days === 1 ? 'day' : 'days'} charged${off}`;
+  } catch (error) {
+    line.textContent = error instanceof ApiError ? error.message : 'All day';
+  }
+}
+
+function openQuick(dateKey, anchor) {
+  details.hidden = true;
+  document.querySelectorAll('.gc-draft').forEach((draft) => { if (draft !== anchor) draft.remove(); });
+  quick.reset();
+  showError(quick, '');
+  quick.start_date.value = dateKey;
+  quick.end_date.value = dateKey;
+  place(quick, anchor);
+  quick.reason.focus();
+  attempt(updateDays);
+}
+
+quick.addEventListener('change', (event) => {
+  if (event.target === quick.start_date && quick.end_date.value < quick.start_date.value) {
+    quick.end_date.value = quick.start_date.value;
+  }
+  if (event.target.type === 'date') attempt(updateDays);
+});
+
+quick.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const reason = quick.reason.value.trim();
+  if (reason.length < 5) {
+    showError(quick, 'Add a title: write the reason for your leave (at least 5 characters).');
+    quick.reason.focus();
+    return;
+  }
+  const save = $('.gc-save', quick);
+  save.disabled = true;
+  try {
+    const request = await api('POST', '/leaves', {
+      leave_type_id: Number(quick.leave_type_id.value),
+      start_date: quick.start_date.value,
+      end_date: quick.end_date.value,
+      reason,
+    });
+    closeCards();
+    focus = parseISO(request.start_date);
+    miniMonth = firstOfMonth(focus);
+    await refresh();
+    notify(`Leave request saved. ${STATUS_NAMES[request.status]}. You get a Gmail notice when it is approved.`);
+  } catch (error) {
+    showError(quick, error.message);
+  } finally {
+    save.disabled = false;
+  }
+});
+
+function detailRow(icon, ...content) {
+  return el('div', { class: 'gc-row' }, el('span', { class: 'gc-row-icon', 'aria-hidden': 'true' }, icon), el('div', { class: 'gc-row-main' }, ...content));
+}
+
+function showDetails(event, anchor) {
+  quick.hidden = true;
+  document.querySelectorAll('.gc-draft').forEach((draft) => draft.remove());
+  showError(details, '');
+  $('#details-color').className = `gc-swatch gc-swatch-big is-${event.layer}${event.pending ? ' is-pending' : ''}`;
+  $('#details-title').textContent = event.title;
+  $('#details-when').textContent = `${whenLabel(event.start, event.end)} · All day`;
+
+  const rows = [];
+  const foot = [];
+  const leave = event.leave;
+  if (event.holiday) {
+    rows.push(detailRow('📅', el('span', {}, 'Holidays in the Philippines'), el('small', {}, 'Not charged to any leave balance')));
+    foot.push(el('a', { class: 'gcal-button', href: event.holiday.google_calendar_url, target: '_blank', rel: 'noopener' }, 'Add to Google Calendar'));
+  } else {
+    rows.push(detailRow('👤', el('span', {}, leave.full_name), el('small', {}, leave.department || '')));
+    rows.push(detailRow('✔', el('span', {}, STATUS_NAMES[leave.status]),
+      leave.working_days ? el('small', {}, `${leave.working_days} working ${leave.working_days === 1 ? 'day' : 'days'}`) : null));
+    if (leave.reason) rows.push(detailRow('≡', el('span', {}, leave.reason)));
+    for (const step of leave.approvals ?? []) {
+      rows.push(detailRow(step.decision === 'approved' ? '✓' : '✕',
+        el('span', {}, `${step.step === 'head' ? 'Head' : 'HR'} ${step.decision}: ${step.approver}`),
+        el('small', {}, [dateLabel(step.decided_on, { month: 'short', day: 'numeric', year: 'numeric' }), step.remarks].filter(Boolean).join(' · '))));
+    }
+    if (leave.google_calendar_url) {
+      foot.push(el('a', { class: 'gcal-button', href: leave.google_calendar_url, target: '_blank', rel: 'noopener' }, 'Add to Google Calendar'));
+    }
+    if (leave.mine) foot.push(el('a', { class: 'gc-text-button', href: '/dashboard' }, 'Open in My Leave'));
+  }
+  $('#details-rows').replaceChildren(...rows);
+  $('#details-foot').replaceChildren(...foot);
+  $('#details-foot').hidden = !foot.length;
+
+  const decide = $('#details-decide');
+  decide.hidden = !leave?.can_decide;
+  $('#details-remarks').value = '';
+  details.dataset.id = leave?.id ?? '';
+  place(details, anchor);
+}
+
+details.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-decision]');
+  if (!button) return;
+  const decision = button.dataset.decision;
+  const remarks = $('#details-remarks').value.trim();
+  if (decision === 'rejected' && !remarks) {
+    showError(details, 'Give a reason in Remarks when you reject a request.');
+    $('#details-remarks').focus();
+    return;
+  }
+  details.querySelectorAll('[data-decision]').forEach((b) => { b.disabled = true; });
+  try {
+    const result = await api('POST', `/leaves/${details.dataset.id}/decisions`, { decision, remarks });
+    closeCards();
+    await refresh();
+    let message = decision === 'rejected' ? 'Request rejected.' : result.status === 'approved'
+      ? 'Leave approved. It is now final.'
+      : 'Approved. It now goes to HR.';
+    if (decision === 'approved') {
+      message += result.email_notice ? ` ${emailNoticeText(result.email_notice)}` : ' The employee gets a Gmail notice.';
+    }
+    notify(message);
+  } catch (error) {
+    showError(details, error.message);
+  } finally {
+    details.querySelectorAll('[data-decision]').forEach((b) => { b.disabled = false; });
+  }
+});
+
+document.querySelectorAll('.gc-card [data-close]').forEach((button) => button.addEventListener('click', closeCards));
+
+// --------------------------------------------------
+// MENUS, SIDE PANEL, SEARCH AND SHORTCUTS
+// --------------------------------------------------
+
+function menu(button, list) {
+  const close = () => {
+    list.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+  };
+  button.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const open = list.hidden;
+    document.querySelectorAll('.gc-menu').forEach((other) => { other.hidden = true; });
+    list.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+  });
+  list.addEventListener('click', close);
+  return close;
+}
+
+const closeViewMenu = menu($('#view-button'), $('#view-list'));
+const closeCreateMenu = menu($('#create'), $('#create-list'));
+
+document.addEventListener('mousedown', (event) => {
+  if (!event.target.closest('.gc-menu, #view-button, #create')) {
+    closeViewMenu();
+    closeCreateMenu();
+  }
+  if (!event.target.closest('.gc-card, .gc-slot, .gc-bar, .gc-m-cell, .gc-agenda-event, [data-create]')) closeCards();
+});
+
+document.querySelectorAll('[data-view]').forEach((button) => {
+  button.addEventListener('click', () => setView(button.dataset.view));
+});
+
+function createFromMenu() {
+  const date = iso(focus) < iso(todayUtc()) ? iso(todayUtc()) : iso(focus);
+  openQuick(date, $('#create'));
+}
+$('[data-create="leave"]').addEventListener('click', (event) => {
+  event.stopPropagation();
+  createFromMenu();
+});
 
 $('#previous').addEventListener('click', () => move(-1));
 $('#next').addEventListener('click', () => move(1));
@@ -299,30 +605,51 @@ $('#mini-next').addEventListener('click', () => {
   miniMonth = firstOfMonth(miniMonth, 1);
   renderMini();
 });
-document.querySelectorAll('[data-view]').forEach((button) => {
-  button.addEventListener('click', () => setView(button.dataset.view));
-});
-for (const [id, kind, key] of [['#show-leaves', 'leave', STORAGE.leaves], ['#show-holidays', 'holiday', STORAGE.holidays]]) {
-  const box = $(id);
-  box.checked = show[kind];
+
+document.querySelectorAll('[data-layer]').forEach((box) => {
+  box.checked = layers[box.dataset.layer];
   box.addEventListener('change', () => {
-    show[kind] = box.checked;
-    localStorage.setItem(key, box.checked ? 'on' : 'off');
+    layers[box.dataset.layer] = box.checked;
+    localStorage.setItem(STORAGE.layers, JSON.stringify(layers));
     attempt(render);
   });
-}
+});
+
 $('#toggle-sidebar').addEventListener('click', (event) => {
   const hidden = $('.gc-app').classList.toggle('is-collapsed');
   event.currentTarget.setAttribute('aria-expanded', String(!hidden));
 });
 
+const search = $('#search');
+$('#search-toggle').addEventListener('click', () => {
+  search.hidden = !search.hidden;
+  $('#search-box').classList.toggle('is-open', !search.hidden);
+  if (!search.hidden) search.focus();
+  else if (query) {
+    query = '';
+    search.value = '';
+    attempt(render);
+  }
+});
+search.addEventListener('input', () => {
+  query = search.value;
+  attempt(render);
+});
+
 // The same single-key shortcuts as Google Calendar.
 document.addEventListener('keydown', (event) => {
-  if (event.ctrlKey || event.metaKey || event.altKey || dialog.open) return;
-  if (event.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (event.key === 'Escape') {
+    closeCards();
+    closeViewMenu();
+    closeCreateMenu();
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const actions = {
     t: goToday, j: () => move(1), n: () => move(1), k: () => move(-1), p: () => move(-1),
-    m: () => setView('month'), w: () => setView('week'), a: () => setView('schedule'),
+    d: () => setView('day'), w: () => setView('week'), m: () => setView('month'), a: () => setView('schedule'),
+    c: createFromMenu, '/': () => $('#search-toggle').click(),
   };
   const action = actions[event.key.toLowerCase()];
   if (action) {
@@ -331,8 +658,11 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+// --------------------------------------------------
+// START
+// --------------------------------------------------
+
 async function setUpGoogle() {
-  $('#gcal-logo-day').textContent = String(todayUtc().getUTCDate());
   const { feed_url: feedUrl, google_url: googleUrl } = await api('GET', '/calendar/subscription');
   $('#gcal-subscribe').href = googleUrl;
   $('#gcal-copy').addEventListener('click', async () => {
@@ -345,5 +675,25 @@ async function setUpGoogle() {
   });
 }
 
-await startPage();
-await Promise.all([render(), attempt(setUpGoogle)]);
+async function setUpForm() {
+  const types = await api('GET', '/leave-types');
+  fillSelect(quick.leave_type_id, types.map((type) => [type.id, type.name]));
+}
+
+function setUpPerson() {
+  $('#gcal-logo-day').textContent = String(todayUtc().getUTCDate());
+  const avatar = $('#avatar');
+  avatar.textContent = initials(user.full_name);
+  avatar.title = `Liban account\n${user.full_name}\n${user.email}`;
+  $('#my-name').textContent = user.full_name;
+  $('#quick-owner').textContent = user.full_name;
+  $('#waiting-row').hidden = user.role === 'employee';
+  $('#others-name').textContent = user.role === 'hr' ? 'Leaves of all employees' : 'Leaves in my department';
+  $('#quick-route').textContent = user.role === 'head'
+    ? 'Goes straight to HR for approval'
+    : 'Goes to your department head, then HR';
+}
+
+user = await startPage();
+setUpPerson();
+await Promise.all([render(), attempt(setUpGoogle), attempt(setUpForm)]);
