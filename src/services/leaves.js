@@ -242,6 +242,7 @@ function createLeaveService({ db, holidays, balances, today, notifications }) {
 
     const shown = (r) => ({
       id: r.id,
+      user_id: r.user_id, // the calendar gives each person their own colour
       full_name: r.full_name,
       department: r.department,
       start_date: r.start_date,

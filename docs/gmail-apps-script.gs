@@ -1,7 +1,7 @@
 /**
  * Liban Gmail sender (Google Apps Script).
  *
- * Liban calls this web app over HTTPS when HR approves a leave, and the script sends the
+ * Liban calls this web app over HTTPS when the head or HR approves a leave, and the script sends the
  * email from the Gmail account that owns it. The free Render plan blocks SMTP, which is
  * why Liban does not talk to Gmail directly.
  *
@@ -38,7 +38,7 @@ function doPost(e) {
     if (!data.to || !data.subject) return answer({ ok: false, error: 'Recipient and subject are required.' });
     GmailApp.sendEmail(data.to, data.subject, data.text || '', {
       htmlBody: data.html || undefined,
-      name: 'Liban HR',
+      name: 'Liban Corporation', // the sender name people see in Gmail
     });
     return answer({ ok: true });
   } catch (error) {
